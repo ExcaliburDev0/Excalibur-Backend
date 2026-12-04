@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Excalibur - browser games</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap">
+  <style>
+    :root { --ink: #1b1636; --panel: #35297a; --panel2: #4a3c9c; --gold: #ffd23f; --soft: #d9d0ff; }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0; min-height: 100vh; color: #fff; background: #140b2c;
+      font-family: "Fredoka", "Nunito", system-ui, sans-serif;
+    }
+    #sky { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; }
+    .page { max-width: 1120px; margin: 0 auto; padding: 18px 18px 40px; }
+
+    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    #logo { width: 440px; max-width: 100%; height: auto; }
+    h1 { margin: 0; line-height: 0; }
+    .toggles { display: flex; gap: 10px; }
+
+    h2 { margin: 0 0 12px; font-size: 28px; paint-order: stroke fill; -webkit-text-stroke: 5px var(--ink); }
+    .card {
+      background: var(--panel); border: 4px solid var(--ink); border-radius: 26px;
+      box-shadow: 0 8px 0 var(--ink), 0 0 34px rgba(160, 120, 255, 0.35);
+    }
+    .top { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 22px; margin-top: 8px; }
+    .hero { overflow: hidden; display: flex; flex-direction: column; }
+    #scene { display: block; width: 100%; height: auto; }
+    .hero p { margin: 0; padding: 12px 20px 18px; font-size: 18px; line-height: 1.45; color: var(--soft); text-align: center; }
+    .account { padding: 20px; text-align: center; }
+
+    button, .big {
+      font: 700 16px "Fredoka", system-ui, sans-serif; color: var(--ink); background: var(--gold);
+      border: 3px solid var(--ink); border-radius: 14px; padding: 8px 16px; cursor: pointer;
+      box-shadow: 0 4px 0 var(--ink); text-decoration: none;
+    }
+    button:hover, .big:hover { filter: brightness(1.07); }
+    button:active, .big:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+    :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+    .big { display: block; width: 100%; font-size: 21px; padding: 12px; text-align: center; }
+    button.quiet { background: #cfc6ee; }
+
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .tabs button { background: var(--panel2); color: #fff; }
+    .tabs button[aria-pressed="true"] { background: #7fe0ff; color: var(--ink); }
+    label { display: block; margin: 0 0 12px; text-align: left; font-weight: 600; font-size: 15px; }
+    input {
+      display: block; width: 100%; margin-top: 4px; padding: 10px 14px;
+      font: 600 17px "Fredoka", system-ui, sans-serif; color: var(--ink);
+      background: #fff; border: 3px solid var(--ink); border-radius: 13px;
+    }
+    #error { min-height: 22px; margin: 0 0 8px; color: #ffb3bd; font-weight: 600; }
+    .hint { margin: 14px 0 0; font-size: 14px; color: var(--soft); }
+
+    #avatar { display: block; margin: 0 auto; }
+    #who { margin: 0; }
+    .coins { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 0 8px; font-size: 24px; font-weight: 700; color: #ffe25c; }
+    .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin: 10px 0; }
+    #hats { max-width: 270px; margin: 12px auto; }
+    .swatch { width: 32px; height: 32px; padding: 0; border-radius: 50%; }
+    .hatpick { width: 60px; height: 62px; padding: 0; background: #bfe6ff; }
+    .picked { outline: 4px solid #fff; outline-offset: 1px; }
+    #logout { margin-top: 14px; font-size: 14px; }
+
+    .games { margin-top: 34px; }
+    .games h2 { text-align: center; }
+    .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+    .game { padding: 12px 16px 18px; text-align: center; }
+    .game canvas { display: block; margin: 0 auto; }
+    .game h3 { margin: 6px 0 4px; font-size: 21px; }
+    .game p { margin: 0 0 10px; min-height: 44px; color: var(--soft); font-size: 15px; }
+    .tag { display: inline-block; padding: 3px 14px; font-weight: 700; font-size: 14px; background: var(--panel2); border: 3px solid var(--ink); border-radius: 999px; }
+
+    @media (max-width: 640px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 860px) {
+      .top { grid-template-columns: minmax(0, 1fr); }
+      .account { order: -1; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div class="page">
+    <header>
+      <h1><canvas id="logo" width="880" height="260" role="img" aria-label="Excalibur"></canvas></h1>
+      <div class="toggles">
+        <button id="musicToggle" class="quiet" type="button"></button>
+        <button id="soundToggle" class="quiet" type="button"></button>
+      </div>
+    </header>
+
+    <main>
+      <div class="top">
+        <section class="card hero">
+          <canvas id="scene" aria-hidden="true"></canvas>
+          <p>A little world floating in the stars. Walk the hub, meet other blobs, grab gems, and step up to the portals.</p>
+        </section>
+
+        <section class="card account" aria-label="Your account">
+          <div id="loading">Looking for your account</div>
+
+          <div id="authView" hidden>
+            <h2>Join in</h2>
+            <div class="tabs">
+              <button type="button" data-mode="register" aria-pressed="true">Sign up</button>
+              <button type="button" data-mode="login" aria-pressed="false">Log in</button>
+            </div>
+            <form id="authForm">
+              <label>Username
+                <input name="username" required minlength="3" maxlength="16" autocomplete="username" spellcheck="false" autocapitalize="off">
+              </label>
+              <label>Password
+                <input name="password" type="password" required minlength="6" maxlength="100" autocomplete="new-password">
+              </label>
+              <p id="error" role="alert"></p>
+              <button id="submit" class="big" type="submit">Create account</button>
+            </form>
+            <p class="hint">Names use letters, numbers and underscores. Passwords need at least 6 characters.</p>
+          </div>
+
+          <div id="profileView" hidden>
+            <canvas id="avatar"></canvas>
+            <h2 id="who"></h2>
+            <p class="coins"><canvas id="coinIcon"></canvas><span id="coins">0</span></p>
+            <div id="colors" class="row" aria-label="Colour"></div>
+            <div id="hats" class="row" aria-label="Hat"></div>
+            <a class="big" href="/hub/">Enter the hub</a>
+            <button id="logout" class="quiet" type="button">Log out</button>
+          </div>
+        </section>
+      </div>
+
+      <section class="games">
+        <h2>Games</h2>
+        <div id="games" class="grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/shared/art.js"></script>
+  <script src="/shared/sfx.js"></script>
+  <script src="/shared/music.js"></script>
+  <script>
+  (() => {
+    'use strict';
+    const $ = (id) => document.getElementById(id);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let config = { games: [], colors: [], hats: [] };
+    let user = null;
+    let mode = 'register';
+    const gameViews = [];
+
+    // A canvas measured in CSS pixels that stays sharp on dense screens.
+    function setup(canvas, width, height, fluid = false) {
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      if (!fluid) {
+        canvas.style.width = width + 'px';
+        canvas.style.height = height + 'px';
+      }
+      const c = canvas.getContext('2d');
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return c;
+    }
+
+    async function call(path, body) {
+      let response;
+      try {
+        response = await fetch(path, body && {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+        });
+      } catch {
+        throw new Error('Cannot reach the server. Is it running?');
+      }
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Something went wrong.');
+      return data;
+    }
+
+    /* ---------- account ---------- */
+
+    function showAccount() {
+      $('loading').hidden = true;
+      $('authView').hidden = !!user;
+      $('profileView').hidden = !user;
+      if (!user) return;
+      $('who').textContent = user.name;
+      $('coins').textContent = user.coins;
+      [...$('colors').children].forEach((b, i) => b.classList.toggle('picked', config.colors[i] === user.color));
+      [...$('hats').children].forEach((b, i) => {
+        const hat = config.hats[i];
+        b.classList.toggle('picked', hat === user.hat);
+        const c = b.firstChild.getContext('2d');
+        c.clearRect(0, 0, 54, 56);
+        Art.character(c, 27, 51, { color: user.color, hat, t: 1 });
+      });
+    }
+
+    async function choose(color, hat) {
+      SFX.play('click');
+      try {
+        user = (await call('/api/look', { color, hat })).user;
+      } catch {
+        user = (await call('/api/me').catch(() => ({ user }))).user;
+      }
+      showAccount();
+    }
+
+    function buildPickers() {
+      $('colors').replaceChildren(...config.colors.map((color) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'swatch';
+        b.style.background = color;
+        b.setAttribute('aria-label', 'Colour ' + color);
+        b.onclick = () => choose(color, user.hat);
+        return b;
+      }));
+      $('hats').replaceChildren(...config.hats.map((hat) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'hatpick';
+        b.setAttribute('aria-label', hat === 'none' ? 'No hat' : hat + ' hat');
+        const icon = document.createElement('canvas');
+        setup(icon, 54, 56);
+        b.append(icon);
+        b.onclick = () => choose(user.color, hat);
+        return b;
+      }));
+    }
+
+    function setMode(next) {
+      mode = next;
+      document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+      $('submit').textContent = mode === 'register' ? 'Create account' : 'Log in';
+      $('authForm').password.autocomplete = mode === 'register' ? 'new-password' : 'current-password';
+      $('error').textContent = '';
+    }
+    document.querySelectorAll('.tabs button').forEach((b) => { b.onclick = () => { SFX.play('click'); setMode(b.dataset.mode); }; });
+
+    $('authForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      $('error').textContent = '';
+      $('submit').disabled = true;
+      try {
+        const data = await call(mode === 'register' ? '/api/register' : '/api/login', {
+          name: form.username.value.trim(), password: form.password.value,
+        });
+        user = data.user;
+        form.reset();
+        SFX.play('gem');
+        showAccount();
+      } catch (err) {
+        $('error').textContent = err.message;
+        SFX.play('error');
+      } finally {
+        $('submit').disabled = false;
+      }
+    });
+
+    $('logout').onclick = async () => {
+      try {
+        await call('/api/logout', {});
+        user = null;
+        setMode('login');
+        showAccount();
+      } catch (err) {
+        alert(err.message);
+      }
+    };
+
+    /* ---------- sound ---------- */
+
+    function labelToggles() {
+      $('musicToggle').textContent = Music.isMuted() ? 'Music: off' : 'Music: on';
+      $('soundToggle').textContent = SFX.isMuted() ? 'Sound: off' : 'Sound: on';
+    }
+    $('musicToggle').onclick = () => { Music.setMuted(!Music.isMuted()); labelToggles(); };
+    $('soundToggle').onclick = () => { SFX.setMuted(!SFX.isMuted()); labelToggles(); SFX.play('click'); };
+    Music.play('home');
+    for (const type of ['pointerdown', 'keydown']) {
+      window.addEventListener(type, () => { SFX.unlock(); Music.start(); }, { capture: true });
+    }
+    labelToggles();
+
+    /* ---------- pictures ---------- */
+
+    function drawLogo() {
+      const c = $('logo').getContext('2d');
+      c.setTransform(2, 0, 0, 2, 0, 0);
+      c.clearRect(0, 0, 440, 130);
+      c.save();
+      c.translate(220, 65);
+      c.scale(3.6, 1);
+      Art.glow(c, 0, 0, 60, '#9d6bff', 0.38);
+      c.restore();
+      Art.sword(c, 62, 99, 0.95, -Math.PI / 2, 358);
+      Art.label(c, 'EXCALIBUR', 220, 58, { size: 62, fill: '#ffd94a', outline: 13 });
+      c.save();
+      c.font = `700 62px ${Art.FONT}`;
+      const half = c.measureText('EXCALIBUR').width / 2;
+      c.restore();
+      Art.star(c, 220 - half + 12, 34, 9, '#ffffff');
+      Art.star(c, 220 + half - 4, 76, 7, '#ffffff');
+    }
+
+    // The floating island in the hero card, 680 x 500.
+    const SHAPE = [
+      '..###########..',
+      '.#############.',
+      '######ppp######',
+      '#####ppppp#####',
+      '.#####ppp#####.',
+      '...#########...',
+    ];
+    const ISLE = { x: 40, y: 140 };
+    const land = (i, j) => !!SHAPE[j] && !!SHAPE[j][i] && SHAPE[j][i] !== '.';
+    const ground = document.createElement('canvas');
+    ground.width = 1360;
+    ground.height = 1000;
+
+    function paintIsland() {
+      const c = ground.getContext('2d');
+      c.setTransform(2, 0, 0, 2, 0, 0);
+      c.clearRect(0, 0, 680, 500);
+      const depth = (i, j) => {
+        if (land(i, j)) return 0;
+        for (let k = 1; k <= 3; k++) if (land(i, j - k)) return k;
+        return 0;
+      };
+      const solid = (i, j) => land(i, j) || depth(i, j) > 0;
+      for (let j = 0; j < SHAPE.length + 3; j++) {
+        for (let i = 0; i < 15; i++) {
+          const x = ISLE.x + i * 40;
+          const y = ISLE.y + j * 40;
+          if (land(i, j)) {
+            Art.tile(c, SHAPE[j][i] === 'p' ? 'plaza' : 'grass', x, y, i, j);
+            Art.edge(c, x, y, { n: !land(i, j - 1), w: !land(i - 1, j), e: !land(i + 1, j) });
+          } else if (depth(i, j)) {
+            Art.cliff(c, x, y, depth(i, j), { left: !solid(i - 1, j), right: !solid(i + 1, j) }, i, j);
+          }
+        }
+      }
+    }
+
+    const PROPS = [
+      ['pine', 0, 112, 190], ['tree', 0, 186, 176], ['bush', 0, 262, 170], ['crystal', 0, 420, 172],
+      ['tree', 3, 492, 178], ['pine', 1, 565, 196], ['shroomBig', 1, 88, 292], ['flowers', 0, 150, 340],
+      ['flowers', 2, 470, 346], ['bush', 1, 596, 300], ['lamp', 0, 268, 238], ['lamp', 1, 412, 238],
+      ['pumpkin', 0, 540, 338], ['pumpkin', 1, 568, 348], ['rock', 0, 222, 372],
+    ];
+
+    function drawScene(c, t) {
+      c.clearRect(0, 0, 680, 500);
+      c.save();
+      c.translate(0, Math.sin(t * 0.7) * 4);
+      Art.islet(c, 80, 70 + Math.sin(t) * 4, 0.5, 4);
+      Art.islet(c, 604, 56 + Math.cos(t * 0.8) * 4, 0.62, 12);
+      c.drawImage(ground, 0, 0, 680, 500);
+      const actors = PROPS.map(([kind, v, x, y]) => ({ y, draw: () => Art.stamp(c, kind, v, x, y, 2) }));
+      actors.push({ y: 232, draw: () => Art.stamp(c, 'swordStone', 0, 340, 232, 2) });
+      actors.push({ y: 252, draw: () => Art.portal(c, 178, 252, '#45d3ff', t) });
+      actors.push({ y: 252.1, draw: () => Art.portal(c, 502, 252, '#ff86cf', t, 2) });
+      [[250, 310, 0], [436, 304, 2], [346, 166, 3]].forEach(([x, y, k]) => {
+        actors.push({ y, draw: () => Art.gem(c, x, y, t, k, Art.GEM_COLORS[k]) });
+      });
+      const walkers = [
+        { cx: 245, span: 75, y: 352, rate: 0.7, color: '#ff84c1', hat: 'flower', seed: 2 },
+        { cx: 455, span: 60, y: 282, rate: 0.5, color: '#6bdc7a', hat: 'wizard', seed: 5 },
+      ];
+      for (const w of walkers) {
+        const phase = t * w.rate + w.seed;
+        const direction = Math.cos(phase) >= 0 ? 1 : -1;
+        const moving = Math.abs(Math.cos(phase)) > 0.25;
+        actors.push({
+          y: w.y,
+          draw: () => Art.character(c, w.cx + Math.sin(phase) * w.span, w.y, {
+            color: w.color, hat: w.hat, lookX: direction, lookY: 0.2, walk: t * 11, moving, t, seed: w.seed,
+          }),
+        });
+      }
+      actors.push({
+        y: 318,
+        draw: () => Art.character(c, 340, 318, {
+          color: user ? user.color : '#58a8ff', hat: user ? user.hat : 'crown', t,
+        }),
+      });
+      actors.sort((a, b) => a.y - b.y).forEach((a) => a.draw());
+      c.restore();
+    }
+
+    function buildGames() {
+      $('games').replaceChildren(...config.games.map((game, i) => {
+        const card = document.createElement('article');
+        card.className = 'card game';
+        const view = document.createElement('canvas');
+        const c = setup(view, 150, 150);
+        const title = document.createElement('h3');
+        title.textContent = game.name;
+        const blurb = document.createElement('p');
+        blurb.textContent = game.blurb;
+        const tag = document.createElement('span');
+        tag.className = 'tag';
+        tag.textContent = 'Coming soon';
+        card.append(view, title, blurb, tag);
+        gameViews.push({ c, color: game.color, phase: i * 1.3 });
+        return card;
+      }));
+    }
+
+    const skyCanvas = $('sky');
+    const sceneCanvas = $('scene');
+    const skyContext = skyCanvas.getContext('2d');
+    const sceneContext = setup(sceneCanvas, 680, 500, true);
+    const avatarContext = setup($('avatar'), 180, 140);
+    Art.coin(setup($('coinIcon'), 28, 28), 14, 14, 12);
+
+    function resizeSky() {
+      skyCanvas.width = window.innerWidth * dpr;
+      skyCanvas.height = window.innerHeight * dpr;
+    }
+    window.addEventListener('resize', resizeSky);
+    resizeSky();
+
+    function frame(now) {
+      const t = now / 1000;
+      skyContext.setTransform(dpr, 0, 0, dpr, 0, 0);
+      Art.sky(skyContext, window.innerWidth, window.innerHeight, t * 8, window.scrollY, t);
+      drawScene(sceneContext, t);
+      if (user) {
+        avatarContext.clearRect(0, 0, 180, 140);
+        avatarContext.save();
+        avatarContext.translate(90, 128);
+        avatarContext.scale(1.5, 1.5);
+        Art.character(avatarContext, 0, 0, { color: user.color, hat: user.hat, t });
+        avatarContext.restore();
+      }
+      for (const view of gameViews) {
+        view.c.clearRect(0, 0, 150, 150);
+        Art.portal(view.c, 75, 138, view.color, t, view.phase);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    paintIsland();
+    drawLogo();
+    if (document.fonts) document.fonts.load('700 64px Fredoka').then(drawLogo, () => {});
+    requestAnimationFrame(frame);
+
+    (async () => {
+      try {
+        const [settings, session] = await Promise.all([call('/api/config'), call('/api/me')]);
+        config = settings;
+        user = session.user;
+        buildPickers();
+        buildGames();
+        showAccount();
+      } catch (err) {
+        $('loading').textContent = err.message;
+      }
+    })();
+
+    // Coming back from the hub with the back button: refresh coins and look.
+    window.addEventListener('pageshow', async (event) => {
+      if (!event.persisted) return;
+      user = (await call('/api/me').catch(() => ({ user }))).user;
+      showAccount();
+    });
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "excalibur",
+  "version": "0.1.0",
+  "description": "Excalibur: original browser games with a shared multiplayer hub world.",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
