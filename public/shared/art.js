@@ -688,26 +688,32 @@ window.Art = (() => {
   /*
    * The blob character. About 38 x 40 plus feet.
    * options: color, hat, lookX/lookY (-1..1), walk (step phase), moving,
-   *          t (seconds), seed (offsets bob and blink), lift (jump height)
+   *          t (seconds), seed (offsets bob and blink), lift (jump height),
+   *          wear (cosmetic layers, drawn by wear.js on top of this shape)
    */
   function character(c, x, y, options = {}) {
     const {
       color = '#58a8ff', hat: hatKind = 'none', lookX = 0, lookY = 0.4,
-      walk = 0, moving = false, t = 0, seed = 0, lift = 0,
+      walk = 0, moving = false, t = 0, seed = 0, lift = 0, wear = null,
     } = options;
+    const W = window.Wear || null;
     shadow(c, x, y, Math.max(9, 18 - lift * 0.18));
     const ground = y - lift;
     const bob = moving ? -Math.abs(Math.cos(walk)) * 2.6 : Math.sin(t * 2.6 + seed) * 1.4;
+
+    const top = ground - 46 + bob;
+    if (W && wear && wear.back) W.back(c, x, top, wear.back, t + seed, moving);
 
     for (const side of [-1, 1]) {
       const up = moving ? Math.max(0, Math.sin(walk) * side) * 6 : 0;
       const swing = moving ? Math.cos(walk) * side * 4 * lookX : 0;
       oval(c, x + side * 9 + swing, ground - 4.5 - up, 7.5, 5.5, shade(color, -0.38), 3);
+      if (W && wear && wear.shoes) W.shoe(c, x + side * 9 + swing, ground - 4.5 - up, wear.shoes);
     }
 
-    const top = ground - 46 + bob;
     box(c, x - 19, top, 38, 40, 14, color, 3);
     shine(c, x - 9, top + 8, 7, 4.2, -0.6, 0.55);
+    if (W && wear) W.clothes(c, x, top, wear);
 
     const ex = x + lookX * 4.5;
     const ey = top + 17 + lookY * 3.5;
@@ -730,7 +736,9 @@ window.Art = (() => {
     c.lineCap = 'round';
     c.stroke();
 
-    if (hatKind !== 'none') hat(c, x + lookX * 1.5, top + 3, hatKind, lookX);
+    if (W && wear && wear.face) W.face(c, ex, ey, x, top, wear.face);
+    if (W && wear && wear.hair) W.hair(c, x + lookX * 1.5, top, wear.hair, lookX, t + seed);
+    if (hatKind !== 'none') (W ? W.hat : hat)(c, x + lookX * 1.5, top + 3, hatKind, lookX, t + seed);
   }
 
   /* ============================================================ scenery */
@@ -1711,6 +1719,30 @@ window.Art = (() => {
       box(c, -4, -2.5, 8, 5, 1, RAINBOW[seed % RAINBOW.length], 1.5);
     } else if (kind === 'rainbow') {
       RAINBOW.forEach((col, i) => dot(c, x, y - 28 + i * 4.4, 3.2 * fade + 1, col));
+    } else if (kind === 'fire') {
+      const s = 4 + fade * 7;
+      poly(c, [x - s * 0.7, y - 3, x + Math.sin(age * 12 + seed) * 3, y - 6 - s * 1.7, x + s * 0.7, y - 3], '#ff6a1f', 0);
+      dot(c, x, y - 5, s * 0.45, '#ffd43b');
+    } else if (kind === 'sparks') {
+      for (let i = 0; i < 3; i++) {
+        const a = seed + i * 2.1;
+        const r = 4 + age * 14;
+        line(c, [x + Math.cos(a) * r * 0.5, lift + Math.sin(a) * r * 0.5, x + Math.cos(a) * r, lift + Math.sin(a) * r], i ? '#ffe066' : '#7fe3ff', 2);
+      }
+    } else if (kind === 'coins') {
+      coin(c, x + Math.sin(seed) * 6, y - 6 - Math.sin(Math.min(1, age * 2) * Math.PI) * 14, 5);
+    } else if (kind === 'bolts') {
+      poly(c, [x - 2, lift - 9, x + 5, lift - 9, x + 1, lift - 2, x + 5, lift - 2, x - 4, lift + 9, x - 1, lift, x - 5, lift], '#ffe45c', 1.6);
+    } else if (kind === 'leaves') {
+      c.translate(x + Math.sin(age * 7 + seed) * 6, y - 22 + age * 20);
+      c.rotate(seed + age * 4);
+      oval(c, 0, 0, 5.5, 3, ['#d8702b', '#c23b2b', '#d9a62f'][seed % 3], 1.5);
+      line(c, [-4, 0, 4, 0], '#7a3a16', 1);
+    } else if (kind === 'smoke') {
+      oval(c, x + Math.sin(seed) * 4, lift - age * 6, 4 + age * 7, 4 + age * 7, 'rgba(140,144,158,0.55)', 0);
+    } else if (kind === 'pixels') {
+      c.fillStyle = ['#31e0ff', '#ff3d8f', '#ffe45c', '#6fe08a'][seed % 4];
+      c.fillRect(Math.round((x + Math.sin(seed * 5) * 8) / 4) * 4, Math.round((lift + 4) / 4) * 4, 5, 5);
     }
     c.restore();
   }

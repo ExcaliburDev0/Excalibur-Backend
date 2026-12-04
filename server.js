@@ -17,12 +17,21 @@ const live = require('./lib/live');
 const casino = require('./lib/casino');
 const admin = require('./lib/admin');
 const catalog = require('./lib/catalog');
+const progress = require('./lib/progress');
+const social = require('./lib/social');
+const community = require('./lib/community');
+const arcade = require('./lib/arcade');
+const vault = require('./lib/vault');
 const { HttpError, cleanText } = require('./lib/util');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
 
 casino.onPush(live.sendUser);
+casino.wire({ inHighRoom: live.inHighRoom, bigWin: live.bigWin });
+progress.onPush(live.sendUser);
+community.onPush(live.sendUser);
+social.wire({ push: live.sendUser, isOnline: live.isOnline, filtered: live.filtered });
 
 /* ------------------------------------------------------------------ helpers */
 
@@ -87,42 +96,7 @@ setInterval(() => {
   for (const [key, entry] of attempts) if (entry.reset < Date.now()) attempts.delete(key);
 }, 60000).unref();
 
-/* --------------------------------------------------------------------- shop */
-
-const owns = (user, kind, id) => user.owned[kind].includes(id);
-
-function buy(user, body) {
-  const { kind, id } = body;
-  let price;
-  if (kind === 'game') {
-    const game = catalog.GAMES.find((g) => g.id === id);
-    if (!game || !game.price) throw new HttpError(400, 'That is not for sale.');
-    price = game.price;
-  } else if (Object.prototype.hasOwnProperty.call(catalog.SHOP, kind) && Object.prototype.hasOwnProperty.call(catalog.SHOP[kind], id)) {
-    price = catalog.SHOP[kind][id];
-  } else {
-    throw new HttpError(400, 'That is not for sale.');
-  }
-  if (owns(user, kind, id)) throw new HttpError(409, 'You own that already.');
-  if (user.coins < price) throw new HttpError(400, 'Not enough coins.');
-  user.owned[kind].push(id);
-  try {
-    coins.change(user, -price, `bought ${kind} ${id}`);
-  } catch (err) {
-    user.owned[kind].pop();
-    throw err;
-  }
-}
-
-function equip(user, body) {
-  const next = { color: body.color ?? user.color, hat: body.hat ?? user.hat, trail: body.trail ?? user.trail };
-  for (const [kind, id] of Object.entries(next)) {
-    if (!owns(user, kind, id)) throw new HttpError(403, 'You do not own that yet.');
-  }
-  Object.assign(user, next);
-  store.saveUsers();
-  live.lookChanged(user);
-}
+/* ------------------------------------------------------------------ codes */
 
 function redeem(user, body) {
   throttle('code:' + user.name, 10);
@@ -138,6 +112,23 @@ function redeem(user, body) {
   return entry.coins;
 }
 
+/* ------------------------------------------------------------------ games */
+
+const gameOf = (id) => catalog.GAMES.find((g) => g.id === id);
+
+function buyGame(user, id) {
+  const game = gameOf(id);
+  if (!game || !game.price) throw new HttpError(400, 'That is not for sale.');
+  if (user.owned.game.includes(id)) throw new HttpError(409, 'You own that already.');
+  progress.purchase(user, game.price, `bought ${game.name}`, [['game', id]]);
+}
+
+function requireGame(user, id) {
+  const game = gameOf(id);
+  if (!game) throw new HttpError(404, 'No such game.');
+  if (game.price && !user.owned.game.includes(id)) throw new HttpError(403, 'Buy this game in the Shop first.');
+}
+
 /* ---------------------------------------------------------------------- API */
 
 async function api(req, res, route) {
@@ -145,17 +136,30 @@ async function api(req, res, route) {
   const me = () => ({ user: accounts.publicUser(user) });
 
   if (req.method === 'GET') {
+    const query = new URL(req.url, 'http://x').searchParams;
     if (route === '/api/me') return sendJson(res, 200, { user: user ? accounts.publicUser(user) : null });
     if (route === '/api/catalog') {
       return sendJson(res, 200, {
-        games: catalog.GAMES, categories: catalog.CATEGORIES, shop: catalog.SHOP, counts: live.counts(),
+        games: catalog.GAMES, categories: catalog.CATEGORIES, counts: live.counts(),
+        featured: progress.featured(), bundle: progress.bundle(user),
       });
+    }
+    if (route === '/api/community/shop') return sendJson(res, 200, community.shop(user, query.get('sort')));
+    if (route === '/api/community/defs') {
+      return sendJson(res, 200, { items: community.defs(user, String(query.get('ids') || '').split(',').slice(0, 60)) });
+    }
+    if (route === '/api/arcade/top') {
+      const game = query.get('game');
+      if (!Object.prototype.hasOwnProperty.call(arcade.GAMES, game)) throw new HttpError(404, 'No such game.');
+      return sendJson(res, 200, arcade.top(game, user));
     }
     if (!user) throw new HttpError(401, 'Please log in.');
     if (route === '/api/history') {
       return sendJson(res, 200, { history: [...(store.ledger.get(user.name.toLowerCase()) || [])].reverse() });
     }
     if (route === '/api/casino/state') return sendJson(res, 200, casino.state(user));
+    if (route === '/api/social') return sendJson(res, 200, social.view(user));
+    if (route === '/api/drafts') return sendJson(res, 200, { drafts: user.drafts });
     throw new HttpError(404, 'Not found.');
   }
 
@@ -189,17 +193,69 @@ async function api(req, res, route) {
   if (route === '/api/daily') return sendJson(res, 200, { ...coins.claimDaily(user), ...me() });
   if (route === '/api/redeem') return sendJson(res, 200, { reward: redeem(user, body), ...me() });
   if (route === '/api/buy') {
-    buy(user, body);
+    if (body.kind === 'game') buyGame(user, body.id);
+    else if (body.kind === 'bundle') progress.buyBundle(user, body.id);
+    else if (body.kind === 'community') community.buy(user, body.id);
+    else progress.buyItem(user, body.kind, body.id);
     return sendJson(res, 200, me());
   }
   if (route === '/api/equip') {
-    equip(user, body);
+    progress.equip(user, body);
+    live.lookChanged(user);
     return sendJson(res, 200, me());
+  }
+  if (route === '/api/quest') return sendJson(res, 200, { ...progress.claimQuest(user, body.index), ...me() });
+  if (route === '/api/level') return sendJson(res, 200, { ...progress.claimLevel(user, body.level), ...me() });
+  if (route === '/api/crate') {
+    throttle('crate:' + user.name, 40);
+    return sendJson(res, 200, { item: progress.openCrate(user, !!body.free), ...me() });
+  }
+  if (route === '/api/seen') {
+    if (['tutorial', 'tour', 'casinoTip'].includes(body.what)) {
+      if (body.reset) delete user.seen[body.what];
+      else user.seen[body.what] = true;
+      store.saveSoon();
+    }
+    return sendJson(res, 200, me());
+  }
+  if (route.startsWith('/api/social/')) {
+    throttle('social:' + user.name, 90);
+    const action = route.slice('/api/social/'.length);
+    if (action === 'friend') social.friend(user, body.action, body.name);
+    else if (action === 'history') return sendJson(res, 200, social.history(user, body.target));
+    else if (action === 'send') return sendJson(res, 200, social.send(user, body.target, body.text));
+    else if (action === 'group') return sendJson(res, 200, social.groupMake(user, body.name, body.members));
+    else if (action === 'leave') social.groupLeave(user, body.id);
+    else if (action === 'report') social.report(user, body.target, body.reason);
+    else throw new HttpError(404, 'Not found.');
+    return sendJson(res, 200, social.view(user));
+  }
+  if (route.startsWith('/api/community/')) {
+    throttle('make:' + user.name, 30);
+    const action = route.slice('/api/community/'.length);
+    if (action === 'draft') return sendJson(res, 200, community.saveDraft(user, body));
+    if (action === 'deleteDraft') return sendJson(res, 200, community.deleteDraft(user, body.id));
+    if (action === 'submit') return sendJson(res, 200, community.submit(user, body));
+    if (action === 'report') {
+      community.reportItem(user, body.id, body.reason);
+      return sendJson(res, 200, { ok: true });
+    }
+    throw new HttpError(404, 'Not found.');
+  }
+  if (route === '/api/arcade/start') {
+    throttle('run:' + user.name, 30);
+    requireGame(user, body.game);
+    return sendJson(res, 200, arcade.start(user, body.game));
+  }
+  if (route === '/api/arcade/finish') return sendJson(res, 200, { ...arcade.finish(user, body), coins: user.coins });
+  if (route.startsWith('/api/vault/')) {
+    return sendJson(res, 200, vault.run(user, route.slice('/api/vault/'.length), body));
   }
   if (route === '/api/wish') {
     throttle('wish:' + user.name, 40);
     if (user.coins < coins.WISH_COST) throw new HttpError(400, 'A wish costs 1 coin. Try your daily reward.');
     coins.change(user, -coins.WISH_COST, 'tossed a coin in the well');
+    progress.bump(user, 'wish');
     return sendJson(res, 200, { text: catalog.FORTUNES[Math.floor(Math.random() * catalog.FORTUNES.length)], ...me() });
   }
   if (route.startsWith('/api/casino/')) {
@@ -215,6 +271,7 @@ async function api(req, res, route) {
       if (accounts.RANK[user.role] < accounts.RANK.mod) throw new HttpError(403, 'Staff only.');
       return sendJson(res, 200, { role: user.role, name: user.name, allowed: admin.allowed(user.role) });
     }
+    throttle('staff:' + user.name, 600);
     return sendJson(res, 200, admin.run(user, action, body));
   }
   throw new HttpError(404, 'Not found.');
@@ -233,6 +290,17 @@ function serveStatic(req, res, urlPath) {
   if (/:|[. ]([\\/]|$)/.test(relative)) return sendText(res, 404, 'Not found');
   let file = path.join(PUBLIC_DIR, relative);
   if (file !== PUBLIC_DIR && !file.startsWith(PUBLIC_DIR + path.sep)) return sendText(res, 404, 'Not found');
+
+  // Paid games are only served to people who own them.
+  const paid = /^[\\/]+games[\\/]+([a-z]+)([\\/]|$)/i.exec(relative);
+  const game = paid && gameOf(paid[1].toLowerCase());
+  if (game && game.price) {
+    const user = accounts.userFor(req);
+    if (!user || !user.owned.game.includes(game.id)) {
+      res.writeHead(302, { Location: '/#/shop' });
+      return res.end();
+    }
+  }
 
   // The staff panel is only served to staff.
   if (/^[\\/]+admin([\\/]|$)/i.test(relative)) {
@@ -287,7 +355,7 @@ function makeOwner(name) {
     console.error(name ? `There is no account called "${name}". Sign up first.` : 'Usage: node server.js --make-owner NAME');
     process.exit(1);
   }
-  for (const other of store.users.values()) if (other.role === 'owner') other.role = 'admin';
+  for (const other of store.users.values()) if (other.role === 'owner') other.role = 'coowner';
   user.role = 'owner';
   user.ban = null;
   store.saveUsers();

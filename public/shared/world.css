@@ -143,7 +143,9 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 /* the shop and wardrobe */
 .s-top { display: flex; gap: 16px; align-items: center; justify-content: center; flex-wrap: wrap; }
 .s-preview { background: #bfe6ff; border: 3px solid var(--ink); border-radius: 18px; }
-.s-tabs { display: flex; gap: 8px; justify-content: center; margin: 12px 0 8px; }
+.s-tabs { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 12px 0 8px; }
+.s-tabs .w-button { font-size: 13px; padding: 5px 10px; min-height: 0; }
+.s-none { height: 56px; display: grid; place-items: center; font-size: 26px; }
 .s-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 9px; }
 .s-item {
   display: grid; justify-items: center; align-content: start; gap: 3px; padding: 7px 4px; font: 600 13px "Fredoka", system-ui, sans-serif; color: #fff;

@@ -6,7 +6,7 @@ window.LiveUI = (() => {
   'use strict';
 
   const { el } = Net;
-  const EVENT_NAMES = { double: 'Double coins', rain: 'Coin rain in the hub', party: 'Party in the hub', drop: 'Surprise coin drop in the hub' };
+  const EVENT_NAMES = { double: 'Double coins', rain: 'Coin rain in the hub', party: 'Party in the hub', drop: 'Surprise coin drop in the hub', jackpot: 'Jackpot hour in the casino' };
   let send = () => {};
   let onEvent = () => {};
   let root = null;

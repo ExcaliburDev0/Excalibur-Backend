@@ -123,8 +123,9 @@
     async function show() {
       const { player: p, history } = await call('player', { name: selected });
       const self = p.name === me.name;
-      const rank = { player: 0, mod: 1, admin: 2, owner: 3 };
+      const rank = { player: 0, mod: 1, admin: 2, coowner: 3, owner: 4 };
       const below = me.role === 'owner' || rank[p.role] < rank[me.role];
+      const isBoss = rank[me.role] >= rank.coowner;
       const again = (reply) => {
         show().catch(oops);
         find().catch(oops);
@@ -133,13 +134,13 @@
       const on = (action, body, done) => act(action, { name: p.name, ...body }, done, again);
 
       const blocks = [];
-      if (can('coins')) {
+      if (can('coins') && (self || below)) {
         const amount = input({ type: 'number', min: 1, step: 1, class: 'short', value: 100 });
         const send = (sign) => on('coins', { amount: sign * Math.floor(Number(amount.value)) }, sign > 0 ? 'Coins given.' : 'Coins taken.');
         blocks.push(block('Coins', el('div', { class: 'row end' }, field('Amount', amount), button('Give', () => send(1)), button('Take', () => send(-1), 'ghost'))));
       }
-      if (can('role') && !self && p.role !== 'owner') {
-        const role = choose([['player', 'Player'], ['mod', 'Mod'], ['admin', 'Admin']], p.role);
+      if (can('role') && !self && below && p.role !== 'owner') {
+        const role = choose([['player', 'Player'], ['mod', 'Mod'], ['admin', 'Admin'], ...(me.role === 'owner' ? [['coowner', 'Co-owner']] : [])], p.role);
         blocks.push(block('Role', el('div', { class: 'row' }, role, button('Set role', () => on('role', { role: role.value }, 'Role changed.')))));
       }
       if (below && !self) {
@@ -297,6 +298,7 @@
     rain: ['Coin rain', 'Coins fall from the sky near people in the hub.', true],
     party: ['Hub party', 'Disco lights and party music in the hub.', false],
     drop: ['Surprise drop', 'A pile of coins appears where you click on the map.', true],
+    jackpot: ['Jackpot hour', 'Three of a kind on the slot machines pays double.', true],
   };
 
   // A small picture of the hub for choosing where a surprise drop lands.
@@ -348,9 +350,9 @@
 
   function eventsTab() {
     const running = el('div');
-    const owner = me.role === 'owner';
+    const owner = me.role === 'owner' || me.role === 'coowner';
     const length = choose([['60', '1 minute'], ['120', '2 minutes'], ['300', '5 minutes'], ['600', '10 minutes'], ['1800', '30 minutes'], ['3600', '1 hour']], '300');
-    const starters = ['double', 'rain', 'party'].filter((type) => owner || !EVENTS[type][2]);
+    const starters = ['double', 'jackpot', 'rain', 'party'].filter((type) => owner || !EVENTS[type][2]);
     let spot = null;
     const chosen = el('p', { class: 'note', text: 'Click the map to choose a spot.' });
     const total = input({ type: 'number', min: 10, max: 100000, step: 10, class: 'short', value: 500 });

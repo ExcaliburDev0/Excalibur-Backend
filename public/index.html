@@ -2,35 +2,66 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Excalibur - browser games</title>
-  <link rel="icon" href="data:,">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070707">
+  <title>Excalibur</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap">
+  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Figtree:wght@400;500;600;700;800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/shared/ui.css">
   <link rel="stylesheet" href="/site/site.css">
 </head>
-<body>
-  <header class="top">
-    <a class="logo" href="#/games">EXCALIBUR</a>
-    <nav class="tabs" aria-label="Sections">
-      <a href="#/games" data-tab="games">Games</a>
-      <a href="#/library" data-tab="library">Library</a>
-      <a href="#/store" data-tab="store">Store</a>
+<body class="x-home">
+  <div class="xbg" id="xbg" aria-hidden="true"><div class="art"></div><div class="art"></div><div class="shade"></div></div>
+  <div class="xapp">
+    <header class="xtop">
+      <button type="button" class="xbrand" id="home">Excalibur</button>
+      <nav class="xtabs" aria-label="Main">
+        <button type="button" class="xtab" data-v="games">Games</button>
+        <button type="button" class="xtab" data-v="library">Library</button>
+        <button type="button" class="xtab" data-v="shop">Shop</button>
+        <button type="button" class="xtab" data-v="social">Social</button>
+        <button type="button" class="xtab" data-v="rewards">Rewards</button>
+      </nav>
+      <div class="xright">
+        <label class="xsearch" id="xsearch"><i data-xi="search"></i><input id="q" type="search" placeholder="Search games" aria-label="Search games" autocomplete="off"></label>
+        <span id="audSlot"></span>
+        <button type="button" class="xico" data-v="settings" aria-label="Settings"><i data-xi="sliders"></i></button>
+        <button type="button" class="coins" id="coinsBtn" aria-label="Coins"><i></i><span id="bal">0</span></button>
+        <button type="button" class="xme" id="meBtn" aria-label="Profile menu" aria-haspopup="menu">
+          <canvas width="92" height="92"></canvas>
+          <svg class="xring" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" stroke="rgba(234,241,255,.16)"></circle><circle id="meRing" cx="26" cy="26" r="24" stroke="#FFC933" stroke-linecap="round"></circle></svg>
+          <i class="xdot" id="meDot"></i>
+        </button>
+        <span class="xclock" id="xclock"></span>
+      </div>
+    </header>
+    <main class="xmain" id="view"></main>
+    <nav class="xdock" aria-label="Main">
+      <button type="button" data-v="games"><i data-xi="home"></i><span>Home</span></button>
+      <button type="button" data-v="library"><i data-xi="grid"></i><span>Library</span></button>
+      <button type="button" data-v="shop"><i data-xi="shirt"></i><span>Shop</span></button>
+      <button type="button" data-v="social"><i data-xi="users"></i><span>Social</span></button>
+      <button type="button" data-v="rewards"><i data-xi="gift"></i><span>Rewards</span></button>
+      <button type="button" data-v="settings"><i data-xi="sliders"></i><span>Settings</span></button>
     </nav>
-    <div id="account" class="account"></div>
-  </header>
-
-  <main id="view" aria-live="polite"><p class="empty">Loading</p></main>
-
-  <footer>Coins are for fun only. They cannot be bought with money or cashed out.</footer>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="/shared/art.js"></script>
+  <script src="/shared/items.js"></script>
+  <script src="/shared/wear.js"></script>
+  <script src="/shared/covers.js"></script>
   <script src="/shared/sfx.js"></script>
   <script src="/shared/music.js"></script>
   <script src="/shared/net.js"></script>
   <script src="/shared/live-ui.js"></script>
+  <script src="/site/icons.js"></script>
+  <script src="/site/sound.js"></script>
   <script src="/site/app.js"></script>
+  <script src="/site/rewards.js"></script>
+  <script src="/site/social.js"></script>
+  <script src="/site/shop.js"></script>
+  <script>Site.start();</script>
 </body>
 </html>
