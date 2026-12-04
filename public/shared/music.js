@@ -30,9 +30,9 @@ window.Music = (() => {
       bass: '0..0..1.0..0..2.',
       pluck: ['3.2.1.2.3...4.3.', '0.1.2.3.2...1...'],
     },
-    gate: {
-      bpm: 118, root: 57, swing: 0, echo: 0.3,
-      chords: [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]],
+    plaza: {
+      bpm: 118, root: 57, swing: 0, echo: 0.2,
+      chords: [[0, 4, 7], [5, 9, 12], [-3, 0, 4], [7, 11, 14]],
       kick: 'x...x...x...x...', snare: '....x.......x..x', hat: '..x...x...x...x.',
       bass: '0.0.0.0.0.0.0.2.',
       pluck: ['012301230123454.', '3.3.2.2.4.4.3...'],
@@ -44,26 +44,56 @@ window.Music = (() => {
       bass: '0.......1.......',
       pluck: ['2...3.....1.2...', '4...3...2.......'],
     },
-    hollow: {
-      bpm: 76, root: 62, swing: 0, echo: 0.45,
-      chords: [[0, 3, 7], [5, 9, 12], [0, 3, 7], [-2, 2, 5]],
-      kick: 'x...............', snare: '............x...', hat: '......x.......x.',
+    park: {
+      bpm: 112, root: 64, swing: 0.18, echo: 0.1,
+      chords: [[0, 4, 7], [-3, 0, 4], [5, 9, 12], [7, 11, 14]],
+      kick: 'x.......x.x.....', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.',
+      bass: '0...1...0..0..1.',
+      pluck: ['3.4.5.4.3...2...', '0.0.2.3.4.3.2...'],
+    },
+    snow: {
+      bpm: 78, root: 67, swing: 0, echo: 0.42,
+      chords: [[0, 4, 7], [-3, 0, 4], [-7, -3, 0], [-5, -1, 2]],
+      kick: 'x...............', snare: '................', hat: '....x.......x...',
       bass: '0.........1.....',
-      pluck: ['3.....1.....4...', '....2.....5.....'],
+      pluck: ['3...4...5...4...', '5.....3.....4...'],
     },
-    quarry: {
-      bpm: 86, root: 64, swing: 0, echo: 0.5,
-      chords: [[0, 7, 14], [-4, 3, 10], [-7, 0, 7], [-5, 2, 9]],
-      kick: 'x.......x.x.....', snare: '....x.......x...', hat: '..x.....x...x...',
-      bass: '0.....0.....1...',
-      pluck: ['5..4..3.........', '3..4..5...4.....'],
+    casinorow: {
+      bpm: 104, root: 58, swing: 0.2, echo: 0.14,
+      chords: [[0, 4, 7], [5, 9, 12], [2, 5, 9], [7, 11, 14]],
+      kick: 'x.......x.......', snare: '....x.......x...', hat: 'x..xx..xx..xx..x',
+      bass: '0...3...1...3...',
+      pluck: ['3..2..4...3.....', '..5..4..3.4.....'],
     },
-    acres: {
+    farm: {
       bpm: 114, root: 55, swing: 0.26, echo: 0.06,
       chords: [[0, 4, 7], [0, 4, 7], [5, 9, 12], [7, 11, 14]],
       kick: 'x...x...x...x...', snare: '..x...x...x...x.', hat: 'x.x.x.x.x.x.x.x.',
       bass: '0...1...0...1...',
       pluck: ['3.34.3.2..1.2...', '0.12.3.4..3.2.1.'],
+    },
+    // Smooth jazz: seventh chords, a walking bass, brushed drums and a swung beat.
+    jazz: {
+      bpm: 88, root: 60, swing: 0.62, echo: 0.2, swing8: true, soft: true, comp: '......x.......x.',
+      chords: [[2, 5, 9, 12], [-5, -1, 2, 5], [0, 4, 7, 11], [-3, 1, 4, 7]],
+      kick: 'x.......x.......', snare: '....x.......x...', hat: 'x...x.x.x...x.x.',
+      bass: '0...3...1...4...',
+      pluck: ['....3.4.5...4...', '5.....4.3.2.....', '..2.3.4...5.....', '................'],
+    },
+    // Disco: four on the floor, an octave bass and off-beat hats.
+    disco: {
+      bpm: 122, root: 57, swing: 0, echo: 0.12, comp: '..x...x...x...x.',
+      chords: [[0, 3, 7, 10], [5, 8, 12, 15], [-2, 2, 5, 9], [3, 7, 10, 14]],
+      kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..x...x...x...xx',
+      bass: '0.2.0.2.0.2.0.2.',
+      pluck: ['4.3...4.5.4.3...', '3333..4...5.4...'],
+    },
+    party: {
+      bpm: 128, root: 60, swing: 0, echo: 0.15, comp: '..x...x...x...x.',
+      chords: [[0, 4, 7], [7, 11, 14], [9, 12, 16], [5, 9, 12]],
+      kick: 'x...x...x...x...', snare: '....x.......x..x', hat: 'x.x.x.x.x.x.x.xx',
+      bass: '0.20.20.0.20.20.',
+      pluck: ['3.4.5.3.4.5.4.3.', '012345..012345..'],
     },
     cove: {
       bpm: 100, root: 58, swing: 0.12, echo: 0.22,
@@ -77,7 +107,7 @@ window.Music = (() => {
   let ctx = null;
   let master = null;
   let current = null;   // { name, track, bus, send, nodes, nextTime, bar }
-  let wanted = 'town';
+  let wanted = 'home';
   let timer = null;
   let muted = read() === 'off';
 
@@ -146,6 +176,10 @@ window.Music = (() => {
       voice('triangle', hz(midi), time, 0.34, 0.15, out, 0.004);
       voice('square', hz(midi + 12), time, 0.12, 0.025, out, 0.004, 2600);
     },
+    stab(time, midi, out) {
+      voice('triangle', hz(midi), time, 0.2, 0.05, out, 0.008);
+      voice('sine', hz(midi + 12), time, 0.16, 0.022, out, 0.008);
+    },
     pad(time, notes, duration, out) {
       for (const midi of notes) {
         for (const detune of [-6, 6]) {
@@ -163,7 +197,7 @@ window.Music = (() => {
   }
 
   function scheduleBar(playing) {
-    const { track, bus, send, bar, nextTime } = playing;
+    const { track, bus, drums, send, bar, nextTime } = playing;
     const step = barLength(track) / 16;
     const chord = track.chords[bar % track.chords.length];
     const melody = track.pluck[Math.floor(bar / 2) % track.pluck.length];
@@ -171,13 +205,18 @@ window.Music = (() => {
 
     instruments.pad(nextTime, chord.map((n) => track.root + n), barLength(track) * 1.05, bus);
     for (let i = 0; i < 16; i++) {
-      const time = nextTime + i * step + (i % 2 ? step * track.swing : 0);
-      if (track.kick[i] === 'x') instruments.kick(time, bus);
-      if (track.snare[i] === 'x') instruments.snare(time, bus);
+      // jazz swings the off-beat eighths; the other tracks swing sixteenths
+      const late = track.swing8 ? (i % 4 === 2 ? step * track.swing : 0) : (i % 2 ? step * track.swing : 0);
+      const time = nextTime + i * step + late;
+      if (track.kick[i] === 'x' && !(track.soft && i % 8)) instruments.kick(time, track.soft ? drums : bus);
+      if (track.snare[i] === 'x') instruments.snare(time, track.soft ? drums : bus);
+      if (track.comp && track.comp[i] === 'x') {
+        for (const n of chord) instruments.stab(time, track.root + n, bus);
+      }
       if (track.hat[i] === 'x') instruments.hat(time, bus);
       const b = track.bass[i];
       if (b !== '.') {
-        const offset = [chord[0], chord[0] + 7, chord[0] + 12][+b];
+        const offset = [chord[0], chord[0] + 7, chord[0] + 12, chord[1], chord[chord.length - 1] - 1][+b];
         instruments.bass(time, track.root - 24 + offset, step * 2.6, bus);
       }
       const p = melody[i];
@@ -211,7 +250,11 @@ window.Music = (() => {
       delay.connect(bus);
       nodes.push(send, delay, feedback);
     }
-    current = { name, track, bus, send, nodes, nextTime: now + 0.08, bar: 0 };
+    const drums = ctx.createGain();   // quieter, for brushed drums
+    drums.gain.value = 0.4;
+    drums.connect(bus);
+    nodes.push(drums);
+    current = { name, track, bus, drums, send, nodes, nextTime: now + 0.08, bar: 0 };
   }
 
   function stopTrack() {

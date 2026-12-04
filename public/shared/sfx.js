@@ -6,17 +6,19 @@ window.SFX = (() => {
   'use strict';
 
   const STORE = 'excalibur.sound';
+  const MENU_STORE = 'excalibur.menu';
   let ctx = null;
   let master = null;
   let noiseBuffer = null;
   let muted = read() === 'off';
 
-  function read() {
-    try { return localStorage.getItem(STORE); } catch { return null; }
+  function read(key = STORE) {
+    try { return localStorage.getItem(key); } catch { return null; }
   }
-  function write(value) {
-    try { localStorage.setItem(STORE, value); } catch { /* private mode */ }
+  function write(value, key = STORE) {
+    try { localStorage.setItem(key, value); } catch { /* private mode */ }
   }
+  let menuOff = read(MENU_STORE) === 'off';
 
   // One AudioContext shared by effects and music.
   function context() {
@@ -86,8 +88,8 @@ window.SFX = (() => {
       tone({ freq: 150 + Math.random() * 40, to: 90, type: 'triangle', duration: 0.06, volume: 0.09 });
     },
     sandstep() { hiss({ duration: 0.08, volume: 0.045, filter: 'highpass', freq: 2500 }); },
-    gem() {
-      [1047, 1319, 1568, 2093].forEach((f, i) => tone({ freq: f, type: 'triangle', duration: 0.18, volume: 0.17, delay: i * 0.055 }));
+    coin() {
+      [1319, 1760, 2637].forEach((f, i) => tone({ freq: f, type: 'triangle', duration: 0.14, volume: 0.15, delay: i * 0.05 }));
     },
     spend() {
       tone({ freq: 880, to: 440, type: 'triangle', duration: 0.18, volume: 0.15 });
@@ -105,10 +107,9 @@ window.SFX = (() => {
     join() {
       [523, 784].forEach((f, i) => tone({ freq: f, type: 'triangle', duration: 0.14, volume: 0.1, delay: i * 0.08 }));
     },
-    portal() {
-      hiss({ duration: 0.7, volume: 0.12, freq: 300, to: 2600, q: 5 });
-      tone({ freq: 160, to: 640, duration: 0.6, volume: 0.12 });
-      tone({ freq: 243, to: 960, type: 'triangle', duration: 0.6, volume: 0.07, delay: 0.05 });
+    door() {
+      hiss({ duration: 0.35, volume: 0.07, freq: 500, to: 1500, q: 3 });
+      [523, 784, 1047].forEach((f, i) => tone({ freq: f, type: 'triangle', duration: 0.25, volume: 0.1, delay: i * 0.07 }));
     },
     bounce() {
       tone({ freq: 140, to: 620, type: 'square', duration: 0.22, volume: 0.09 });
@@ -120,17 +121,9 @@ window.SFX = (() => {
         tone({ freq: f * 1.004, duration: 1.6, volume: v * 0.5, attack: 0.003 });
       }
     },
-    chime() {
-      [880, 1109, 1319, 1760, 1319, 2217].forEach((f, i) => tone({ freq: f, duration: 0.7, volume: 0.11, delay: i * 0.12 }));
-    },
     wish() {
       hiss({ duration: 0.25, volume: 0.12, freq: 900, to: 250 });
       [784, 988, 1175, 1568].forEach((f, i) => tone({ freq: f, duration: 0.5, volume: 0.1, delay: 0.25 + i * 0.1 }));
-    },
-    sword() {
-      hiss({ duration: 0.35, volume: 0.1, filter: 'highpass', freq: 3000, to: 8000 });
-      for (const f of [1245, 1865, 2489]) tone({ freq: f, duration: 0.9, volume: 0.07, delay: 0.05 });
-      tone({ freq: 98, to: 60, type: 'triangle', duration: 0.25, volume: 0.2 });
     },
     caw() {
       tone({ freq: 520, to: 300, type: 'sawtooth', duration: 0.18, volume: 0.07 });
@@ -142,11 +135,44 @@ window.SFX = (() => {
     area() {
       [523, 659, 784].forEach((f, i) => tone({ freq: f, duration: 0.6, volume: 0.05, delay: i * 0.09 }));
     },
+    // console-style menu sounds: short and soft
+    hover() { tone({ freq: 1180, duration: 0.045, volume: 0.045 }); },
+    select() {
+      tone({ freq: 660, duration: 0.09, volume: 0.11 });
+      tone({ freq: 990, duration: 0.14, volume: 0.1, delay: 0.055 });
+    },
+    back() {
+      tone({ freq: 620, duration: 0.08, volume: 0.09 });
+      tone({ freq: 415, duration: 0.13, volume: 0.09, delay: 0.055 });
+    },
+    // casino
+    reel() { hiss({ duration: 0.035, volume: 0.09, freq: 1600, q: 4 }); tone({ freq: 240, duration: 0.05, volume: 0.08, type: 'square' }); },
+    card() { hiss({ duration: 0.09, volume: 0.13, filter: 'highpass', freq: 1800, to: 4200 }); },
+    chip() { tone({ freq: 2100, duration: 0.04, volume: 0.08, type: 'square' }); tone({ freq: 2800, duration: 0.05, volume: 0.05, delay: 0.03 }); },
+    tick() { tone({ freq: 1500, duration: 0.025, volume: 0.05, type: 'square' }); },
+    plink() { tone({ freq: 900 + Math.random() * 500, duration: 0.07, volume: 0.07, type: 'triangle' }); },
+    safe() { tone({ freq: 880, to: 1320, duration: 0.12, volume: 0.13, type: 'triangle' }); },
+    boom() {
+      hiss({ duration: 0.5, volume: 0.28, filter: 'lowpass', freq: 900, to: 90 });
+      tone({ freq: 130, to: 40, duration: 0.45, volume: 0.28 });
+    },
+    win() { [523, 659, 784, 1047].forEach((f, i) => tone({ freq: f, type: 'triangle', duration: 0.22, volume: 0.15, delay: i * 0.08 })); },
+    lose() { [330, 262].forEach((f, i) => tone({ freq: f, type: 'triangle', duration: 0.22, volume: 0.1, delay: i * 0.13 })); },
+    bigwin() {
+      [523, 659, 784, 1047, 784, 1047, 1319, 1568].forEach((f, i) => {
+        tone({ freq: f, type: 'square', duration: 0.18, volume: 0.07, delay: i * 0.1 });
+        tone({ freq: f * 2, duration: 0.22, volume: 0.06, delay: i * 0.1 });
+      });
+    },
+    hop() { tone({ freq: 260, to: 520, duration: 0.14, volume: 0.1 }); },
+    announce() { [784, 1047, 784, 1319].forEach((f, i) => tone({ freq: f, type: 'triangle', duration: 0.2, volume: 0.11, delay: i * 0.1 })); },
   };
+  const MENU = ['hover', 'select', 'back'];
 
   // volume is 0..1 and lets far-away sounds be quieter.
   function play(name, volume = 1) {
     if (muted || !ctx || ctx.state !== 'running' || !SOUNDS[name] || volume <= 0.02) return;
+    if (menuOff && MENU.includes(name)) return;
     if (volume >= 1) {
       SOUNDS[name]();
       return;
@@ -165,5 +191,10 @@ window.SFX = (() => {
     write(muted ? 'off' : 'on');
   }
 
-  return { context, unlock, noise, play, setMuted, isMuted: () => muted };
+  function setMenuSounds(on) {
+    menuOff = !on;
+    write(on ? 'on' : 'off', MENU_STORE);
+  }
+
+  return { context, unlock, noise, play, setMuted, isMuted: () => muted, setMenuSounds, menuSounds: () => !menuOff };
 })();

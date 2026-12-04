@@ -1,0 +1,41 @@
+/* Styles shared by the hub, the casino and every page that shows live messages. */
+:root { --ink: #1b1636; --gold: #ffc933; --gold2: #f2b84b; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+.coins { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; vertical-align: middle; }
+.coins canvas { flex: none; }
+
+.lx { position: fixed; inset: 0; pointer-events: none; z-index: 60; font-family: "Fredoka", "Nunito", system-ui, sans-serif; }
+.lx > * { pointer-events: auto; }
+.lx-banners { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: min(620px, 94vw); display: grid; gap: 8px; }
+.lx-banner {
+  display: flex; gap: 12px; align-items: center; padding: 12px 14px; color: #fff; font-weight: 600; font-size: 17px;
+  background: #111; border: 3px solid var(--gold2); border-radius: 16px; box-shadow: 0 6px 26px rgba(0, 0, 0, 0.45);
+  animation: lx-in 0.45s cubic-bezier(0.2, 1.4, 0.4, 1); overflow-wrap: anywhere;
+}
+.lx-banner > span:nth-child(2) { flex: 1; min-width: 0; }
+.lx-banner.lx-out { transition: transform 0.5s, opacity 0.5s; transform: translateY(-120%); opacity: 0; }
+@keyframes lx-in { from { transform: translateY(-140%); } }
+.lx-tag { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #111; background: var(--gold); border-radius: 6px; padding: 3px 7px; white-space: nowrap; }
+.lx-x { margin-left: auto; font: 700 15px system-ui; color: #aaa; background: none; border: 0; cursor: pointer; padding: 2px 6px; }
+.lx-event {
+  position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%); white-space: pre; color: #111; font-weight: 700;
+  background: var(--gold); border: 3px solid var(--ink); border-radius: 99px; padding: 6px 18px; font-size: 15px;
+}
+.lx-poll {
+  position: absolute; right: 12px; top: 40%; transform: translateY(-50%); width: 250px; padding: 12px; color: #fff;
+  background: #111; border: 3px solid var(--gold2); border-radius: 16px; box-shadow: 0 6px 26px rgba(0, 0, 0, 0.45);
+}
+.lx-head { display: flex; align-items: center; }
+.lx-question { font-weight: 700; margin: 8px 0; overflow-wrap: anywhere; }
+.lx-option {
+  position: relative; display: flex; width: 100%; gap: 8px; margin: 6px 0; padding: 8px 10px; overflow: hidden; text-align: left;
+  font: 600 14px "Fredoka", system-ui, sans-serif; color: #fff; background: #222; border: 2px solid #333; border-radius: 10px; cursor: pointer;
+}
+.lx-option:not(:disabled):hover { border-color: var(--gold); }
+.lx-option.mine { border-color: var(--gold); }
+.lx-option:disabled { cursor: default; }
+.lx-fill { position: absolute; inset: 0 auto 0 0; background: rgba(255, 201, 51, 0.28); transition: width 0.4s; }
+.lx-label { position: relative; flex: 1; overflow-wrap: anywhere; }
+.lx-share { position: relative; color: var(--gold); }
+.lx-total { font-size: 12px; color: #999; text-align: right; }

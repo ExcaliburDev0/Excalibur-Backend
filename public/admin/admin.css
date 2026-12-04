@@ -1,0 +1,56 @@
+/* The staff panel. Builds on /site/site.css. */
+.title { font-weight: 700; font-size: 18px; }
+.admin-tabs { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.admin-tabs button { padding: 8px 14px; font: 600 15px "Fredoka", system-ui, sans-serif; color: var(--soft); background: none; border: 0; border-bottom: 3px solid transparent; cursor: pointer; }
+.admin-tabs button:hover { color: var(--text); }
+.admin-tabs button[aria-current="page"] { color: var(--gold2); border-bottom-color: var(--gold2); }
+main { padding-top: 8px; }
+#flash { position: sticky; top: 70px; z-index: 10; min-height: 1.4em; margin: 0 0 8px; text-align: center; }
+#flash:not(:empty) { padding: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+
+.split { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 760px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.split .panel + .panel { margin-top: 14px; }
+.split > .panel + .panel { margin-top: 0; }
+
+.split input[type="search"] { box-sizing: border-box; width: 100%; }
+.people { display: grid; gap: 5px; max-height: 520px; margin-top: 12px; overflow: auto; }
+.person { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 8px 10px; font: 600 14px "Fredoka", system-ui, sans-serif; color: var(--text); text-align: left; background: #17171b; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.person:hover, .person[aria-pressed="true"] { border-color: var(--gold); }
+.person small { color: var(--soft); font-weight: 500; }
+
+.field { display: inline-flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--soft); }
+.field input, .field select, select { padding: 9px 12px; font: 500 15px "Fredoka", system-ui, sans-serif; color: var(--text); background: #17171b; border: 1px solid #34343a; border-radius: 10px; }
+.field input.short { width: 110px; }
+.field.grow { flex: 1; min-width: 180px; }
+.row.end { align-items: flex-end; }
+.block { padding: 14px 0; border-top: 1px solid var(--line); }
+.block h3 { margin: 0 0 8px; font-size: 14px; color: var(--soft); text-transform: uppercase; letter-spacing: 0.08em; }
+.btn.small { padding: 5px 12px; font-size: 13px; border-radius: 9px; }
+.btn.danger { color: #ff9b97; background: transparent; border-color: #7a3434; }
+.btn.danger:hover:not(:disabled) { color: #fff; background: #a83a3a; border-color: #a83a3a; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 8px 0 14px; font-size: 14px; color: var(--soft); }
+.facts b { color: var(--text); }
+
+.big-numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 18px; }
+.big-numbers .panel { margin: 0; }
+.big-numbers b { display: block; font-size: 34px; color: var(--gold2); }
+.big-numbers span { color: var(--soft); }
+
+.bar { position: relative; margin: 8px 0; padding: 9px 12px; overflow: hidden; background: #17171b; border-radius: 10px; }
+.bar i { position: absolute; inset: 0 auto 0 0; background: rgba(255, 201, 51, 0.28); }
+.bar span { position: relative; display: flex; justify-content: space-between; gap: 10px; overflow-wrap: anywhere; }
+
+.messages { max-height: 440px; overflow: auto; }
+.message { display: flex; gap: 10px; align-items: baseline; padding: 6px 2px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.message time, .message em { flex: none; color: var(--soft); font-style: normal; font-size: 12px; }
+.message span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.message.deleted span { text-decoration: line-through; color: var(--soft); }
+.words { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+.word { display: inline-flex; gap: 8px; align-items: center; padding: 4px 6px 4px 12px; background: #17171b; border: 1px solid var(--line); border-radius: 99px; }
+.word button { color: #ff9b97; background: none; border: 0; cursor: pointer; font-weight: 700; }
+
+.drop-map { display: block; max-width: 100%; height: auto; border-radius: 14px; cursor: crosshair; background: #bfe6ff; }
+.code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; color: var(--gold2); user-select: all; }
+td { overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; }

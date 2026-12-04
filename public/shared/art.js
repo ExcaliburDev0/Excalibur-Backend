@@ -298,7 +298,7 @@ window.Art = (() => {
     return { x: x - w / 2, y: y - 46, w, h: 46 }; // clickable area
   }
 
-  // Glowing name sign, used above portals.
+  // Glowing name sign, used above the game gates.
   function banner(c, x, y, text, color) {
     const w = Math.max(90, textWidth(c, text, 17) + 30);
     c.save();
@@ -324,9 +324,9 @@ window.Art = (() => {
 
   const GRASS_TINTS = {
     meadow: ['#84d66b', '#7bcd63', '#57ab4b'],
-    hollow: ['#58c4a6', '#51ba9d', '#368f7e'],
-    quarry: ['#90c892', '#87c08a', '#65a271'],
-    acres: ['#b8d75b', '#aece54', '#86a83a'],
+    park: ['#92dc66', '#89d35e', '#63ae45'],
+    frost: ['#a6d6b4', '#9dceac', '#79ad8c'],
+    farm: ['#b8d75b', '#aece54', '#86a83a'],
     cove: ['#8cdb7e', '#83d276', '#5cb15a'],
   };
 
@@ -426,6 +426,27 @@ window.Art = (() => {
       c.fillStyle = (tx + ty) & 1 ? '#47a8e6' : '#43a2e2';
       c.fillRect(x, y, TILE, TILE);
       if (hash(tx, ty, 50) < 0.3) oval(c, x + 8 + hash(tx, ty, 51) * 24, y + 8 + hash(tx, ty, 52) * 24, 8, 4, '#3b95d8', 0);
+    },
+
+    snow(c, x, y, tx, ty) {
+      c.fillStyle = (tx + ty) & 1 ? '#f7fbff' : '#eef6fd';
+      c.fillRect(x, y, TILE, TILE);
+      if (hash(tx, ty, 80) < 0.35) oval(c, x + 8 + hash(tx, ty, 81) * 24, y + 10 + hash(tx, ty, 82) * 20, 9, 3.5, '#dfeefa', 0);
+      if (hash(tx, ty, 83) < 0.2) dot(c, x + 6 + hash(tx, ty, 84) * 28, y + 6 + hash(tx, ty, 85) * 28, 1.8, '#c8e2f6');
+    },
+
+    ice(c, x, y, tx, ty) {
+      c.fillStyle = (tx + ty) & 1 ? '#bfe9fb' : '#b6e3f8';
+      c.fillRect(x, y, TILE, TILE);
+      if (hash(tx, ty, 86) < 0.45) line(c, [x + 8, y + 26, x + 24, y + 10], 'rgba(255,255,255,0.85)', 3);
+      if (hash(tx, ty, 87) < 0.25) line(c, [x + 18, y + 32, x + 30, y + 20], 'rgba(255,255,255,0.6)', 2);
+    },
+
+    carpet(c, x, y, tx, ty) {
+      c.fillStyle = '#d63b4c';
+      c.fillRect(x, y, TILE, TILE);
+      poly(c, [x + 20, y + 11, x + 29, y + 20, x + 20, y + 29, x + 11, y + 20], '#c22f40', 0);
+      dot(c, x + 20, y + 20, 2.2, '#ffc933');
     },
   };
 
@@ -541,34 +562,38 @@ window.Art = (() => {
 
   /* ============================================================ sky */
 
-  // Dark purple starry sky. (ox, oy) is the camera, for gentle parallax.
+  // A soft blue daytime sky with drifting clouds. (ox, oy) is the camera.
   function sky(c, w, h, ox, oy, t) {
     const g = c.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, '#140b2c');
-    g.addColorStop(0.55, '#26164d');
-    g.addColorStop(1, '#3c2270');
+    g.addColorStop(0, '#8fd3ff');
+    g.addColorStop(1, '#d9f2ff');
     c.fillStyle = g;
     c.fillRect(0, 0, w, h);
-    glow(c, w * 0.2 - ox * 0.02, h * 0.3 - oy * 0.02, Math.max(w, h) * 0.35, '#7a3fc4', 0.22);
-    glow(c, w * 0.85 - ox * 0.02, h * 0.75 - oy * 0.02, Math.max(w, h) * 0.3, '#2f7fc4', 0.2);
-    for (const [layer, depth, size, cell] of [[1, 0.05, 1.6, 90], [2, 0.14, 2.4, 150]]) {
-      const offX = ox * depth;
+    for (const [layer, depth, size, cell, strength] of [[1, 0.06, 0.6, 330, 0.65], [2, 0.16, 1, 480, 0.95]]) {
+      const offX = ox * depth - t * 6 * layer;
       const offY = oy * depth;
-      for (let gx = Math.floor(offX / cell); gx * cell - offX < w; gx++) {
-        for (let gy = Math.floor(offY / cell); gy * cell - offY < h; gy++) {
-          const sx = gx * cell + hash(gx, gy, layer) * cell - offX;
-          const sy = gy * cell + hash(gx, gy, layer + 10) * cell - offY;
-          const twinkle = 0.55 + 0.45 * Math.sin(t * 1.8 + hash(gx, gy, layer + 20) * TAU);
-          c.globalAlpha = twinkle;
-          if (hash(gx, gy, layer + 30) < 0.07) star(c, sx, sy, size * 3.2, '#fff3c4');
-          else {
-            c.fillStyle = hash(gx, gy, layer + 40) < 0.3 ? '#bfe3ff' : '#ffffff';
-            c.fillRect(sx, sy, size, size);
-          }
+      for (let gx = Math.floor((offX - 200) / cell); gx * cell - offX < w + 200; gx++) {
+        for (let gy = Math.floor((offY - 100) / cell); gy * cell - offY < h + 100; gy++) {
+          if (hash(gx, gy, layer + 30) < 0.3) continue;
+          const x = gx * cell + hash(gx, gy, layer) * cell * 0.7 - offX;
+          const y = gy * cell + hash(gx, gy, layer + 10) * cell * 0.7 - offY;
+          c.globalAlpha = strength;
+          cloud(c, x, y, size * (0.8 + hash(gx, gy, layer + 20) * 0.6));
         }
       }
     }
     c.globalAlpha = 1;
+  }
+
+  function cloud(c, x, y, s) {
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    for (const [dx, dy, r] of [[-42, 6, 22], [-12, -8, 32], [26, -2, 27], [52, 10, 17]]) {
+      c.moveTo(x + (dx + r) * s, y + dy * s);
+      c.arc(x + dx * s, y + dy * s, r * s, 0, TAU);
+    }
+    c.rect(x - 42 * s, y + 6 * s, 94 * s, 21 * s);
+    c.fill();
   }
 
   /* ============================================================ character */
@@ -583,17 +608,28 @@ window.Art = (() => {
       dot(c, -8, 1.5, 1.8, '#53d6ff');
       dot(c, 8, 1.5, 1.8, '#53d6ff');
       shine(c, -8, -7, 2, 4, 0.4);
-    } else if (kind === 'wizard') {
-      oval(c, 0, 1, 22, 6.5, '#5b44b8');
+    } else if (kind === 'beanie') {
       c.beginPath();
-      c.moveTo(-13, 0);
-      c.quadraticCurveTo(-4, -24, 12, -33);
-      c.quadraticCurveTo(7, -20, 13, 0);
-      c.quadraticCurveTo(0, 5, -13, 0);
-      ink(c, '#6f55d6');
-      star(c, -1, -9, 5, '#ffe266', 5, 0.45);
-      dot(c, 5, -20, 1.8, '#ffe266');
-      shine(c, -6, -12, 2.2, 6, 0.5);
+      c.moveTo(-16, 3);
+      c.bezierCurveTo(-16, -20, 16, -20, 16, 3);
+      c.closePath();
+      ink(c, '#3fbfae');
+      box(c, -18, -1, 36, 8, 4, '#2f9c8e', 2.5);
+      oval(c, 0, -15, 6, 6, '#ffffff', 2.5);
+      shine(c, -8, -8, 3, 4.5, 0.6);
+    } else if (kind === 'headphones') {
+      c.beginPath();
+      c.arc(0, 12, 21, Math.PI * 1.08, Math.PI * 1.92);
+      c.strokeStyle = OUTLINE;
+      c.lineWidth = 9;
+      c.stroke();
+      c.strokeStyle = '#f2505f';
+      c.lineWidth = 4;
+      c.stroke();
+      for (const s of [-1, 1]) {
+        box(c, s * 20 - 5.5, 3, 11, 17, 5, '#f2505f', 2.5);
+        shine(c, s * 20 - 1.5, 8, 1.5, 4, 0);
+      }
     } else if (kind === 'party') {
       c.beginPath();
       c.moveTo(-11, 3);
@@ -650,7 +686,7 @@ window.Art = (() => {
   }
 
   /*
-   * The blob hero. About 38 x 40 plus feet.
+   * The blob character. About 38 x 40 plus feet.
    * options: color, hat, lookX/lookY (-1..1), walk (step phase), moving,
    *          t (seconds), seed (offsets bob and blink), lift (jump height)
    */
@@ -697,101 +733,6 @@ window.Art = (() => {
     if (hatKind !== 'none') hat(c, x + lookX * 1.5, top + 3, hatKind, lookX);
   }
 
-  /* ============================================================ gems, portals */
-
-  function gemShape(c, x, y, s, color) {
-    poly(c, [x - 11 * s, y - 4 * s, x - 5 * s, y - 12 * s, x + 5 * s, y - 12 * s, x + 11 * s, y - 4 * s, x, y + 12 * s], color, 3);
-    poly(c, [x - 11 * s, y - 4 * s, x - 4 * s, y - 4 * s, x, y + 12 * s], shade(color, -0.18), 0);
-    poly(c, [x - 4 * s, y - 4 * s, x - 5 * s, y - 12 * s, x + 5 * s, y - 12 * s, x + 4 * s, y - 4 * s], shade(color, 0.4), 0);
-    line(c, [x - 10 * s, y - 4 * s, x + 10 * s, y - 4 * s], 'rgba(27,22,54,0.45)', 1.5);
-    shine(c, x - 4.5 * s, y - 8 * s, 2.8 * s, 1.7 * s, -0.6, 0.9);
-  }
-
-  const GEM_COLORS = ['#4fe3ff', '#ff6fc2', '#8dff7a', '#ffd23f', '#b58cff'];
-
-  function gem(c, x, y, t, phase = 0, color = GEM_COLORS[0]) {
-    const float = Math.sin(t * 2.6 + phase) * 4;
-    shadow(c, x, y, 10 - float * 0.4, 4);
-    glow(c, x, y - 24 + float, 24, color, 0.55);
-    gemShape(c, x, y - 24 + float, 1, color);
-    const twinkle = Math.sin(t * 3.4 + phase * 2);
-    if (twinkle > 0.6) star(c, x + 11, y - 36 + float, (twinkle - 0.6) * 16, '#ffffff');
-  }
-
-  // A swirling doorway to a game. About 110 wide and 135 tall.
-  function portal(c, x, y, color, t, phase = 0) {
-    c.save();
-    c.translate(x, y - 2);
-    c.scale(1, 0.38);
-    glow(c, 0, 0, 82, color, 0.55 + Math.sin(t * 3 + phase) * 0.12);
-    c.restore();
-    shadow(c, x, y + 1, 58, 12);
-    box(c, x - 53, y - 16, 106, 18, 8, '#8f86b8');
-    shine(c, x - 36, y - 11, 11, 2.6, 0);
-
-    const cy = y - 72;
-    glow(c, x, cy, 80, color, 0.3);
-    oval(c, x, cy, 46, 60, '#746ba0', 3.5);
-    oval(c, x, cy, 35, 49, shade(color, -0.62), 3);
-    c.save();
-    c.beginPath();
-    c.ellipse(x, cy, 33.5, 47.5, 0, 0, TAU);
-    c.clip();
-    c.translate(x, cy);
-    c.scale(1, 1.4);
-    glow(c, 0, 0, 38, color, 0.95);
-    for (let arm = 0; arm < 4; arm++) {
-      const pts = [];
-      for (let s = 1; s <= 18; s++) {
-        const r = s * 2.1;
-        const a = (arm / 4) * TAU + s * 0.27 - t * 2.3 + phase;
-        pts.push(Math.cos(a) * r, Math.sin(a) * r);
-      }
-      line(c, pts, alpha(shade(color, 0.35), 0.8), 5.5);
-      line(c, pts, 'rgba(255,255,255,0.55)', 1.6);
-    }
-    glow(c, 0, 0, 15, '#ffffff', 0.95);
-    for (let i = 0; i < 6; i++) {
-      const k = (t * 0.45 + i / 6) % 1;
-      const a = i * 2.4 + t * 1.8;
-      dot(c, Math.cos(a) * 33 * (1 - k), Math.sin(a) * 33 * (1 - k), 1.8 * (1 - k) + 0.5, '#ffffff');
-    }
-    c.restore();
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * TAU - Math.PI / 2;
-      const lit = 0.5 + 0.5 * Math.sin(t * 2.5 - i * 0.8 + phase);
-      dot(c, x + Math.cos(a) * 40.5, cy + Math.sin(a) * 54.5, 3, shade(color, lit * 0.7));
-    }
-    shine(c, x - 31, cy - 36, 4.5, 11, 0.62, 0.6);
-  }
-
-  /* ============================================================ sword */
-
-  // Sword pointing down. (x, y) is the middle of the crossguard.
-  function sword(c, x, y, s = 1, angle = 0, bladeLength = 62) {
-    c.save();
-    c.translate(x, y);
-    c.rotate(angle);
-    c.scale(s, s);
-    poly(c, [-7, 0, 7, 0, 6, bladeLength - 10, 0, bladeLength, -6, bladeLength - 10], '#dfe9ff');
-    line(c, [0, 7, 0, bladeLength - 14], '#9fb1da', 3);
-    shine(c, -3.5, 20, 1.6, 12, 0, 0.9);
-    box(c, -5, -22, 10, 20, 3, '#7a4a9e');
-    line(c, [-4, -17, 4, -14], '#4d2c6b', 2);
-    line(c, [-4, -10, 4, -7], '#4d2c6b', 2);
-    c.beginPath();
-    c.moveTo(-21, -2);
-    c.quadraticCurveTo(0, -11, 21, -2);
-    c.quadraticCurveTo(22, 6, 15, 6);
-    c.quadraticCurveTo(0, 1, -15, 6);
-    c.quadraticCurveTo(-22, 6, -21, -2);
-    ink(c, '#ffc92e');
-    oval(c, 0, -26, 7, 7, '#ffc92e');
-    dot(c, 0, -26, 3.2, '#ff5a6e');
-    dot(c, 0, -1, 2.6, '#53d6ff');
-    c.restore();
-  }
-
   /* ============================================================ scenery */
   /* Each entry is [width, height, anchorX, anchorY, draw(c, variant, random)] */
 
@@ -803,29 +744,26 @@ window.Art = (() => {
     dot(c, x, y, r * 0.7, color === '#ffd43b' ? '#e8802b' : '#ffd43b');
   }
 
-  function crystalShard(c, x, y, w, h, color, lean) {
-    const tipX = x + lean;
-    poly(c, [x - w / 2, y, x - w / 2 + lean * 0.7, y - h * 0.72, tipX, y - h, x + w / 2 + lean * 0.7, y - h * 0.72, x + w / 2, y], color, 3);
-    poly(c, [tipX, y - h + 2, x + w / 2 + lean * 0.7 - 2, y - h * 0.72, x + w / 2 - 2, y - 2, x + lean * 0.2, y - 2], shade(color, -0.2), 0);
-    line(c, [x - w / 4 + lean * 0.2, y - h * 0.2, x - w / 4 + lean * 0.6, y - h * 0.66], 'rgba(255,255,255,0.75)', 2.4);
-  }
-
-  function mushroomCap(c, x, y, rx, ry, color) {
+  // A cap of snow whose highest point is (x, y), w to each side and h deep.
+  function snowCap(c, x, y, w, h) {
     c.beginPath();
-    c.moveTo(x - rx, y);
-    c.bezierCurveTo(x - rx, y - ry * 1.35, x + rx, y - ry * 1.35, x + rx, y);
-    c.quadraticCurveTo(x, y + ry * 0.38, x - rx, y);
-    ink(c, color, 3);
+    c.moveTo(x - w, y + h);
+    c.quadraticCurveTo(x - w * 0.7, y + h * 0.1, x, y);
+    c.quadraticCurveTo(x + w * 0.7, y + h * 0.1, x + w, y + h);
+    for (let i = 0; i < 4; i++) {
+      const mid = x + w - (2 * w * (i + 0.5)) / 4;
+      const end = x + w - (2 * w * (i + 1)) / 4;
+      c.quadraticCurveTo(mid, y + h + (i % 2 ? 1 : Math.min(7, h * 0.45)), end, y + h - (i === 3 ? 0 : 1));
+    }
+    ink(c, '#ffffff', 2.5);
   }
 
-  const CRYSTAL_COLORS = ['#5fe0ff', '#c78bff', '#ff7ac8', '#7dffb0'];
   const ROOF_COLORS = ['#ff6b6b', '#5aa9ff', '#9d7bff', '#43c7a8', '#ff9f43', '#ff7ab8'];
-  const CAP_COLORS = ['#ff5f6d', '#b46cff', '#3fd0c9', '#ff9d3f'];
 
   const SCENERY = {
     tree: [104, 128, 52, 114, (c, v) => {
       const greens = ['#3fae5a', '#54bf55', '#2f9d6a', '#e58fc0'];
-      const g = greens[v % 4];
+      const g = greens[(v % 10) % 4];
       shadow(c, 0, 0, 32);
       box(c, -8, -38, 16, 39, 5, '#a2683f');
       line(c, [-2, -28, -2, -10], '#7e4d2e', 2.5);
@@ -833,33 +771,36 @@ window.Art = (() => {
       shine(c, -13, -86, 10, 6, -0.6, 0.45);
       dot(c, 17, -45, 10, shade(g, -0.12));
       dot(c, -22, -48, 6, shade(g, -0.12));
-      if (v % 3 === 1) for (const [x, y] of [[-17, -62], [14, -72], [8, -46]]) oval(c, x, y, 4.5, 4.5, '#ff5a5f', 2);
+      if (v < 10 && v % 3 === 1) for (const [x, y] of [[-17, -62], [14, -72], [8, -46]]) oval(c, x, y, 4.5, 4.5, '#ff5a5f', 2);
+      if (v >= 10) snowCap(c, 0, -104, 27, 21);
     }],
 
     pine: [88, 128, 44, 114, (c, v) => {
-      const g = ['#2e9c72', '#2b8a82', '#3c9a58'][v % 3];
+      const g = ['#2e9c72', '#2b8a82', '#3c9a58'][(v % 10) % 3];
       shadow(c, 0, 0, 27);
       box(c, -7, -20, 14, 21, 4, '#8d5836');
-      for (const [base, w, h] of [[-14, 34, 38], [-38, 28, 34], [-62, 21, 34]]) {
+      [[-14, 34, 38], [-38, 28, 34], [-62, 21, 34]].forEach(([base, w, h], i) => {
         c.beginPath();
         c.moveTo(-w, base);
         c.quadraticCurveTo(-5, base - h * 0.45, 0, base - h);
         c.quadraticCurveTo(5, base - h * 0.45, w, base);
         c.quadraticCurveTo(0, base + 9, -w, base);
         ink(c, g);
-      }
-      shine(c, -8, -73, 3.5, 9, 0.55, 0.45);
+        if (v >= 10) snowCap(c, 0, base - h, w * 0.55, h * 0.55);
+        else if (i === 2) snowCap(c, 0, base - h, 10, 14);
+      });
     }],
 
     bush: [76, 58, 38, 48, (c, v) => {
-      const g = ['#46b45c', '#62c152', '#32a070'][v % 3];
+      const g = ['#46b45c', '#62c152', '#32a070'][(v % 10) % 3];
       shadow(c, 0, 0, 28);
       puff(c, [[-15, -12, 13], [15, -12, 13], [0, -20, 18], [0, -10, 14]], g);
       shine(c, -8, -29, 6, 3.5);
-      if (v % 2 === 0) {
+      if (v < 10 && v % 2 === 0) {
         const berry = v % 4 === 0 ? '#ff5a78' : '#7f7bff';
         for (const [x, y] of [[-13, -15], [6, -24], [13, -9], [-1, -8]]) oval(c, x, y, 3.2, 3.2, berry, 1.8);
       }
+      if (v >= 10) snowCap(c, 0, -39, 18, 13);
     }],
 
     rock: [68, 52, 34, 42, (c, v, r) => {
@@ -868,7 +809,8 @@ window.Art = (() => {
       poly(c, [-22, -2, -19, -17 - r() * 5, -6, -27 - r() * 6, 11, -24 - r() * 4, 21, -12, 21, -1, 5, 3, -12, 2], f);
       line(c, [2, -22, 6, -12, 14, -7], 'rgba(27,22,54,0.35)', 2);
       shine(c, -9, -18, 7, 3.6);
-      if (v % 2) puff(c, [[16, -3, 6], [24, -1, 4]], '#55b552');
+      if (v >= 10) snowCap(c, -2, -31, 17, 11);
+      else if (v % 2) puff(c, [[16, -3, 6], [24, -1, 4]], '#55b552');
     }],
 
     flowers: [52, 42, 26, 34, (c, v) => {
@@ -889,70 +831,14 @@ window.Art = (() => {
       shine(c, -6, -9, 2, 5, 0.3);
     }],
 
-    stump: [56, 46, 28, 36, (c) => {
+    stump: [56, 46, 28, 36, (c, v) => {
       shadow(c, 0, 0, 20);
       box(c, -14, -17, 28, 18, 5, '#a2683f');
       oval(c, 0, -17, 14, 7, '#e5b47c');
       oval(c, 0, -17, 8, 3.6, null, 1.6);
       oval(c, -16, -1, 5, 3.5, '#a2683f', 2.5);
       shine(c, -6, -20, 4, 1.8, 0);
-    }],
-
-    shroomSmall: [48, 42, 24, 34, (c, v) => {
-      const cap = CAP_COLORS[v % 4];
-      shadow(c, 0, 0, 15, 5);
-      glow(c, 0, -14, 22, cap, 0.35);
-      box(c, -5, -15, 10, 16, 4, '#fff0d8', 2.5);
-      mushroomCap(c, 0, -13, 15, 13, cap);
-      dot(c, -6, -19, 2.6, '#ffffff');
-      dot(c, 5, -17, 2, '#ffffff');
-      shine(c, -3, -23, 4, 2);
-    }],
-
-    shroomBig: [140, 160, 70, 144, (c, v) => {
-      const cap = CAP_COLORS[v % 4];
-      shadow(c, 0, 0, 40);
-      glow(c, 0, -80, 68, cap, 0.35);
-      c.beginPath();
-      c.moveTo(-14, 0);
-      c.quadraticCurveTo(-5, -40, -11, -74);
-      c.lineTo(11, -74);
-      c.quadraticCurveTo(6, -40, 15, 0);
-      c.quadraticCurveTo(0, 6, -14, 0);
-      ink(c, '#fbead0');
-      line(c, [-3, -56, -4, -24], 'rgba(160,110,90,0.35)', 3);
-      mushroomCap(c, 0, -68, 56, 54, cap);
-      for (const [x, y, rx] of [[-28, -88, 9], [4, -105, 11], [30, -84, 8], [-4, -78, 6]]) oval(c, x, y, rx, rx * 0.75, '#fff6e8', 2.2);
-      shine(c, -24, -104, 11, 6);
-    }],
-
-    shroomHouse: [160, 170, 80, 154, (c, v) => {
-      const cap = CAP_COLORS[v % 4];
-      shadow(c, 0, 0, 56);
-      c.beginPath();
-      c.moveTo(-38, 0);
-      c.quadraticCurveTo(-44, -45, -30, -74);
-      c.lineTo(30, -74);
-      c.quadraticCurveTo(44, -45, 38, 0);
-      c.quadraticCurveTo(0, 8, -38, 0);
-      ink(c, '#fbead0');
-      c.beginPath();
-      c.moveTo(-13, 2);
-      c.lineTo(-13, -26);
-      c.arc(0, -26, 13, Math.PI, 0);
-      c.lineTo(13, 2);
-      c.closePath();
-      ink(c, '#9a6040');
-      dot(c, 7, -14, 2.4, '#ffd43b');
-      for (const x of [-25, 26]) {
-        glow(c, x, -42, 18, '#ffd86a', 0.7);
-        oval(c, x, -42, 8, 8, '#ffe58a');
-        line(c, [x - 7, -42, x + 7, -42], OUTLINE, 2);
-        line(c, [x, -49, x, -35], OUTLINE, 2);
-      }
-      mushroomCap(c, 0, -68, 70, 62, cap);
-      for (const [x, y, rx] of [[-36, -90, 11], [2, -113, 13], [38, -88, 10], [-6, -82, 7]]) oval(c, x, y, rx, rx * 0.75, '#fff6e8', 2.2);
-      shine(c, -32, -112, 12, 7);
+      if (v >= 10) snowCap(c, 0, -26, 15, 9);
     }],
 
     palm: [150, 160, 75, 146, (c, v) => {
@@ -1085,6 +971,7 @@ window.Art = (() => {
       poly(c, [-23, -175, 0, -200, 23, -175], '#ff5f6d');
       oval(c, 0, -201, 4, 4, '#ffc92e', 2.5);
       shine(c, -11, -110, 3.5, 18, 0.05, 0.7);
+      snowCap(c, 0, -201, 15, 14);
     }],
 
     bell: [80, 100, 40, 88, (c) => {
@@ -1102,17 +989,6 @@ window.Art = (() => {
       ink(c, '#ffc92e');
       oval(c, 0, -22, 4, 4, '#e89a12', 2.5);
       shine(c, -5, -43, 2.8, 7, 0.15, 0.7);
-    }],
-
-    pumpkin: [54, 48, 27, 38, (c, v) => {
-      const o = ['#ff9626', '#ff7f2a', '#ffb02e'][v % 3];
-      shadow(c, 0, 0, 20);
-      oval(c, -9, -13, 11, 13, o);
-      oval(c, 9, -13, 11, 13, o);
-      oval(c, 0, -13, 11, 15, o);
-      box(c, -3, -34, 6, 9, 2, '#5f8f3a', 2.5);
-      oval(c, 9, -28, 6, 3, '#62b552', 2, -0.4);
-      shine(c, -9, -19, 3, 5.5, 0.3);
     }],
 
     hay: [68, 56, 34, 46, (c) => {
@@ -1170,6 +1046,7 @@ window.Art = (() => {
       line(c, [-13, -92, 13, -92], OUTLINE, 2.5);
       line(c, [0, -105, 0, -79], OUTLINE, 2.5);
       shine(c, -48, -112, 18, 4.5, -0.55);
+      snowCap(c, 0, -149, 50, 24);
     }],
 
     windmill: [150, 210, 75, 192, (c) => {
@@ -1180,7 +1057,8 @@ window.Art = (() => {
       c.moveTo(-32, -122);
       c.quadraticCurveTo(0, -176, 32, -122);
       c.closePath();
-      ink(c, '#7b5fc4');
+      ink(c, '#e0564a');
+      snowCap(c, 0, -151, 20, 14);
       box(c, -12, -30, 24, 31, 11, '#9a6040');
       oval(c, 0, -70, 9, 9, '#7fd4ff');
       shine(c, -17, -92, 4, 22, 0.12);
@@ -1199,79 +1077,138 @@ window.Art = (() => {
       shine(c, -3, -50, 2.6, 1.8);
     }],
 
-    crystal: [80, 92, 40, 78, (c, v) => {
-      const color = CRYSTAL_COLORS[v % 4];
-      shadow(c, 0, 0, 27);
-      glow(c, 0, -30, 40, color, 0.5);
-      crystalShard(c, -13, -3, 14, 34, color, -9);
-      crystalShard(c, 14, -3, 15, 40, color, 8);
-      crystalShard(c, 0, 0, 19, 58, color, 1);
-      puff(c, [[-14, -2, 6], [0, 0, 7], [15, -2, 6]], '#8f8ab0');
+    cabbage: [52, 44, 26, 34, (c, v) => {
+      const g = ['#9fd86a', '#86cc6f', '#b3dd74'][v % 3];
+      shadow(c, 0, 0, 19);
+      puff(c, [[-11, -9, 10], [11, -9, 10], [0, -16, 12]], '#5fae4e');
+      oval(c, 0, -12, 12, 11, g, 2.5);
+      line(c, [0, -3, 0, -18], '#e6f6c8', 2);
+      line(c, [0, -9, -7, -15], '#e6f6c8', 1.6);
+      line(c, [0, -11, 7, -17], '#e6f6c8', 1.6);
+      snowCap(c, 0, -24, 8, 6);
     }],
 
-    crystalBig: [150, 180, 75, 164, (c) => {
-      shadow(c, 0, 0, 56, 18);
-      box(c, -48, -18, 96, 22, 10, '#8f86b8');
-      glow(c, 0, -78, 76, '#7fd4ff', 0.55);
-      crystalShard(c, -26, -14, 24, 72, '#c78bff', -16);
-      crystalShard(c, 27, -14, 25, 82, '#ff7ac8', 15);
-      crystalShard(c, 0, -12, 36, 130, '#5fe0ff', 2);
-      crystalShard(c, -33, -6, 14, 30, '#7dffb0', -8);
-      crystalShard(c, 34, -6, 14, 28, '#7dffb0', 8);
-      shine(c, -28, -9, 12, 3, 0);
+    carrot: [44, 46, 22, 36, (c) => {
+      shadow(c, 0, 0, 13, 4.5);
+      oval(c, 0, -1, 14, 5, '#8a5a3c', 2.5);
+      poly(c, [-7, -4, 7, -4, 5, -12, -5, -12], '#ff8f2e', 2.5);
+      for (const [x, y] of [[-8, -24], [0, -29], [8, -23]]) beam(c, 0, -12, x, y, 3, '#57ae48');
     }],
 
-    mineCart: [90, 74, 45, 62, (c, v) => {
-      shadow(c, 0, 0, 36);
-      const gems = CRYSTAL_COLORS[v % 4];
-      for (const [x, y] of [[-16, -35], [0, -40], [15, -34]]) gemShape(c, x, y, 0.85, gems);
-      poly(c, [-30, -34, 30, -34, 23, -9, -23, -9], '#7d779e');
-      box(c, -32, -37, 64, 8, 3, '#a29cc0', 2.5);
-      for (const x of [-16, 16]) {
-        oval(c, x, -7, 8, 8, '#4a4270');
-        dot(c, x, -7, 2.5, '#cfc9ea');
-      }
-      shine(c, -17, -23, 7, 3, -0.2);
+    snowman: [90, 120, 45, 106, (c, v) => {
+      shadow(c, 0, 0, 28);
+      for (const s of [-1, 1]) beam(c, s * 14, -46, s * 36, -60 - (v % 2) * 8, 3.5, '#8d5836');
+      oval(c, 0, -22, 25, 23, '#ffffff');
+      oval(c, 0, -54, 18, 17, '#ffffff');
+      oval(c, 0, -80, 14, 13, '#ffffff');
+      dot(c, -5, -83, 2.2, OUTLINE);
+      dot(c, 5, -83, 2.2, OUTLINE);
+      poly(c, [0, -79, 17, -76, 0, -74], '#ff8f2e', 2);
+      for (const y of [-58, -50]) dot(c, 0, y, 2.4, OUTLINE);
+      if (v % 4 === 1) hat(c, 0, -92, 'beanie');
+      else if (v % 4 === 2) hat(c, 0, -93, 'cap', 1);
+      else box(c, -11, -103, 22, 14, 4, v % 4 === 0 ? '#8c93ad' : '#e0564a', 2.5);
+      shine(c, -13, -31, 6, 8, 0.4, 0.8);
+      shine(c, -8, -60, 4, 5, 0.4, 0.8);
     }],
 
-    mineGate: [240, 190, 120, 172, (c) => {
-      shadow(c, 0, 2, 112, 20);
-      puff(c, [[-72, -32, 40], [-52, -78, 36], [-10, -104, 42], [38, -90, 40], [70, -48, 42], [78, -18, 26], [-86, -14, 22], [0, -60, 50]], '#918baf');
-      for (const [x, y, rx] of [[-68, -62, 14], [28, -112, 12], [72, -52, 11]]) shine(c, x, y, rx, rx * 0.5, -0.5, 0.35);
+    slide: [150, 130, 75, 112, (c) => {
+      shadow(c, 0, 0, 58, 14);
+      beam(c, -40, 0, -40, -66, 5, '#5aa9ff');
+      beam(c, -16, 0, -16, -66, 5, '#5aa9ff');
+      for (let y = -14; y > -62; y -= 13) beam(c, -40, y, -16, y, 3.5, '#d7e9ff');
+      box(c, -46, -76, 40, 12, 5, '#ffcc33');
+      beam(c, -46, -90, -8, -90, 4, '#ff6b6b');
+      beam(c, -44, -90, -44, -72, 4, '#ff6b6b');
       c.beginPath();
-      c.moveTo(-36, 4);
-      c.lineTo(-36, -42);
-      c.quadraticCurveTo(0, -80, 36, -42);
-      c.lineTo(36, 4);
+      c.moveTo(-8, -76);
+      c.quadraticCurveTo(14, -70, 26, -34);
+      c.quadraticCurveTo(34, -10, 58, -10);
+      c.lineTo(58, 2);
+      c.quadraticCurveTo(24, 2, 14, -28);
+      c.quadraticCurveTo(6, -58, -8, -62);
       c.closePath();
-      ink(c, '#2a2150');
-      glow(c, 0, -20, 34, '#7fd4ff', 0.55);
-      beam(c, -37, 0, -37, -54, 8, '#b4763f');
-      beam(c, 37, 0, 37, -54, 8, '#b4763f');
-      beam(c, -45, -57, 45, -57, 10, '#c98a52');
-      crystalShard(c, -64, -2, 14, 36, '#5fe0ff', -7);
-      crystalShard(c, 66, -2, 13, 30, '#c78bff', 7);
-      crystalShard(c, 22, -104, 12, 28, '#ff7ac8', 6);
+      ink(c, '#ff6b6b');
+      line(c, [4, -66, 18, -40, 30, -14, 48, -5], 'rgba(255,255,255,0.6)', 3);
+      snowCap(c, -26, -83, 17, 7);
     }],
 
-    lantern: [80, 110, 40, 96, (c) => {
-      shadow(c, 0, 0, 13, 5);
-      beam(c, 0, 0, 0, -58, 5, '#8c5a35');
-      beam(c, 0, -57, 14, -57, 4, '#8c5a35');
-      glow(c, 14, -43, 30, '#ffd86a', 0.8);
-      box(c, 7, -53, 14, 19, 5, '#ffe27a', 2.5);
-      box(c, 6, -56, 16, 5, 2, '#544a86', 2);
-      shine(c, 11, -46, 2, 4.5, 0, 0.8);
+    swings: [150, 130, 75, 112, (c) => {
+      shadow(c, 0, 0, 62, 12);
+      for (const s of [-1, 1]) {
+        beam(c, s * 62, 0, s * 52, -86, 5.5, '#e0564a');
+        beam(c, s * 44, 0, s * 52, -86, 5.5, '#e0564a');
+      }
+      beam(c, -56, -86, 56, -86, 6, '#ffcc33');
+      for (const x of [-22, 22]) {
+        line(c, [x - 9, -84, x - 9, -26], OUTLINE, 2.5);
+        line(c, [x + 9, -84, x + 9, -26], OUTLINE, 2.5);
+        box(c, x - 13, -28, 26, 8, 4, '#5aa9ff', 2.5);
+      }
+      box(c, -44, -93, 88, 7, 3.5, '#ffffff', 2.5);
+    }],
+
+    casinoDoor: [340, 270, 170, 244, (c) => {
+      shadow(c, 0, 2, 156, 18);
+      box(c, -148, -168, 296, 170, 16, '#fff1d6');
+      for (const x of [-124, 92]) {
+        for (const y of [-134, -78]) {
+          box(c, x, y, 32, 38, 10, '#8fdcff', 2.5);
+          shine(c, x + 9, y + 10, 4, 8, 0.5, 0.8);
+        }
+      }
+      // the large gold-framed doorway
+      const arch = (halfW, top, fill) => {
+        c.beginPath();
+        c.moveTo(-halfW, 2);
+        c.lineTo(-halfW, top + halfW);
+        c.arc(0, top + halfW, halfW, Math.PI, 0);
+        c.lineTo(halfW, 2);
+        c.closePath();
+        ink(c, fill);
+      };
+      arch(74, -164, '#f2b84b');
+      arch(63, -153, '#ffd76a');
+      arch(52, -142, '#4a1d2c');
+      arch(52, -142, null);
+      for (const s of [-1, 1]) {
+        box(c, s < 0 ? -48 : 3, -88, 45, 90, 8, '#8e2437', 2.5);
+        box(c, s < 0 ? -40 : 11, -78, 29, 34, 6, '#a83048', 2);
+        oval(c, s * 11, -34, 3.5, 3.5, '#ffc933', 2);
+      }
+      glow(c, 0, -104, 40, '#ffd76a', 0.55);
+      for (let i = 0; i <= 8; i++) {
+        const a = Math.PI + (i / 8) * Math.PI;
+        dot(c, Math.cos(a) * 68.5, -90 + Math.sin(a) * 68.5, 3.2, '#fff7d6');
+      }
+      // pillars
+      for (const s of [-1, 1]) {
+        box(c, s * 86 - 11, -112, 22, 114, 6, '#ffd76a');
+        box(c, s * 86 - 15, -122, 30, 14, 6, '#f2b84b');
+        box(c, s * 86 - 15, -8, 30, 12, 6, '#f2b84b');
+        shine(c, s * 86 - 4, -70, 3, 26, 0, 0.7);
+      }
+      // roof and sign
+      box(c, -158, -184, 316, 22, 10, '#c22f40');
+      box(c, -92, -228, 184, 50, 18, '#4a1d2c');
+      box(c, -85, -221, 170, 36, 13, '#6d2438', 2.5);
+      label(c, 'CASINO', 0, -202, { size: 31, fill: '#ffd76a' });
+      for (let i = 0; i < 12; i++) {
+        dot(c, -78 + i * 14.2, -224, 2.4, '#fff7d6');
+        dot(c, -78 + i * 14.2, -182, 2.4, '#fff7d6');
+      }
+      for (const x of [-126, 126]) snowCap(c, x, -193, 30, 11);
+      snowCap(c, 0, -238, 62, 12);
     }],
 
     lamp: [90, 130, 45, 114, (c, v) => {
-      const light = ['#ffe27a', '#b9f2ff', '#ffc2f0'][v % 3];
+      const light = ['#fff0a8', '#ffe27a'][v % 2];
       shadow(c, 0, 0, 15, 5.5);
-      box(c, -9, -8, 18, 10, 4, '#544a86');
-      beam(c, 0, -6, 0, -64, 5, '#6b5f9e');
-      glow(c, 0, -78, 42, light, 0.75);
+      box(c, -9, -8, 18, 10, 4, '#4b5570');
+      beam(c, 0, -6, 0, -64, 5, '#66718f');
       oval(c, 0, -76, 13, 14, light);
-      poly(c, [-16, -86, 0, -100, 16, -86], '#544a86');
+      poly(c, [-16, -86, 0, -100, 16, -86], '#4b5570');
+      snowCap(c, 0, -101, 12, 9);
       shine(c, -5, -80, 3.5, 5, 0.3, 0.85);
     }],
 
@@ -1327,6 +1264,7 @@ window.Art = (() => {
         c.stroke();
       }
       shine(c, -33, -108, 7, 15, 0.7);
+      snowCap(c, 0, -135, 40, 19);
     }],
 
     bench: [86, 60, 43, 46, (c) => {
@@ -1356,20 +1294,7 @@ window.Art = (() => {
       poly(c, [28, -40, -20, -40, -31, -31, -20, -22, 28, -22], '#d89d64');
       line(c, [-20, -52, 12, -52], '#8c5a35', 3.5);
       line(c, [-16, -31, 18, -31], '#8c5a35', 3.5);
-      shine(c, -18, -58, 7, 1.8, 0);
-    }],
-
-    swordStone: [130, 176, 65, 148, (c) => {
-      shadow(c, 0, 4, 58, 20);
-      oval(c, 0, -3, 55, 21, '#a99fd0');
-      oval(c, 0, -9, 48, 17, '#cfc6ee', 2.5);
-      glow(c, 0, -72, 60, '#ffe9a0', 0.55);
-      sword(c, 0, -76, 1.15, 0, 56);
-      poly(c, [-31, -8, -26, -30, -11, -40, 3, -34, 17, -42, 29, -24, 32, -8, 14, 0, -14, 0], '#9d98b8');
-      line(c, [-11, -38, -6, -22, -13, -10], 'rgba(27,22,54,0.4)', 2);
-      puff(c, [[-23, -9, 7], [-13, -4, 5]], '#55b552');
-      puff(c, [[24, -10, 6], [16, -5, 4]], '#55b552');
-      shine(c, -17, -28, 6, 4);
+      box(c, -29, -68, 52, 8, 4, '#ffffff', 2.5);
     }],
 
     well: [120, 136, 60, 114, (c) => {
@@ -1388,9 +1313,9 @@ window.Art = (() => {
       shine(c, -9, -24, 8, 2.4, 0, 0.8);
       beam(c, -34, -66, 34, -66, 5, '#8c5a35');
       poly(c, [-50, -72, 0, -104, 50, -72], '#ff6b6b');
+      snowCap(c, 0, -105, 27, 17);
       line(c, [0, -64, 0, -46], OUTLINE, 2);
       box(c, -8, -48, 16, 13, 3, '#c4854f', 2.5);
-      shine(c, -22, -84, 12, 3.5, -0.56);
     }],
 
     wardrobe: [110, 132, 55, 114, (c) => {
@@ -1412,7 +1337,7 @@ window.Art = (() => {
       }
       box(c, -48, -102, 96, 14, 6, '#a07cff');
       star(c, 0, -95, 6, '#ffe266', 5, 0.45);
-      hat(c, -30, -4, 'wizard');
+      hat(c, -30, -4, 'beanie');
       hat(c, 33, -4, 'cap', 1);
     }],
 
@@ -1423,7 +1348,7 @@ window.Art = (() => {
       beam(c, 45, -4, 45, -72, 6, '#8c5a35');
       box(c, -50, -33, 100, 34, 7, '#d89d64');
       for (const x of [-26, 0, 26]) line(c, [x, -28, x, -5], '#a86f42', 2.5);
-      const goods = v % 2 ? ['#ff9626', '#7fe06b', '#ff5f6d'] : ['#4fe3ff', '#ff86cf', '#ffd23f'];
+      const goods = v % 2 ? ['#ff9626', '#7fe06b', '#ff5f6d'] : ['#58a8ff', '#ff86cf', '#ffd23f'];
       for (let i = 0; i < 7; i++) oval(c, -36 + i * 12, -37 - (i % 2) * 3, 6.5, 6.5, goods[i % 3], 2.2);
       for (let i = 0; i < 6; i++) {
         c.beginPath();
@@ -1435,7 +1360,7 @@ window.Art = (() => {
         ink(c, i % 2 ? '#ffffff' : color, 2.5);
       }
       poly(c, [-54, -90, -40, -104, 40, -104, 54, -90], color);
-      shine(c, -27, -98, 13, 2.6, 0);
+      box(c, -42, -110, 84, 9, 4.5, '#ffffff', 2.5);
     }],
 
     plazaTree: [104, 134, 52, 112, (c, v, r) => {
@@ -1456,20 +1381,8 @@ window.Art = (() => {
       star(c, 17, -78, 7, '#ffffff', 5, 0.45);
       shine(c, 9, -90, 4, 2, 0.1);
     }],
-
-    pillar: [70, 140, 35, 124, (c, v) => {
-      shadow(c, 0, 0, 26);
-      box(c, -21, -13, 42, 15, 5, '#b3a6e0');
-      box(c, -13, -88, 26, 77, 4, '#e2d8f8');
-      for (const x of [-5, 5]) line(c, [x, -82, x, -18], '#b6a5de', 2.5);
-      box(c, -20, -99, 40, 13, 5, '#cdc0f2');
-      const color = CRYSTAL_COLORS[v % 4];
-      glow(c, 0, -112, 26, color, 0.8);
-      gemShape(c, 0, -111, 0.95, color);
-      shine(c, -8, -55, 2.2, 20, 0, 0.7);
-    }],
   };
-  const GAME_FLAGS = ['#ff6b5e', '#45d3ff', '#ffc53d', '#72e06a', '#a98bff', '#ff86cf'];
+  const GAME_FLAGS = ['#ff6b5e', '#45c2ff', '#ffc53d', '#62d65a', '#9b8cff', '#ff86bd'];
 
   const spriteCache = new Map();
 
@@ -1521,40 +1434,6 @@ window.Art = (() => {
     c.restore();
   }
 
-  // The springy mushroom. squash goes from 0 (resting) to 1 (flattened).
-  function bouncyCap(c, x, y, t, squash = 0) {
-    shadow(c, x, y, 42);
-    glow(c, x, y - 30, 56, '#ff86cf', 0.4 + Math.sin(t * 2.5) * 0.1);
-    const drop = squash * 14;
-    box(c, x - 17, y - 24 + drop, 34, 26 - drop, 9, '#fbead0');
-    mushroomCap(c, x, y - 20 + drop, 40 + squash * 8, 30 - squash * 12, '#ff6fb5');
-    oval(c, x - 17, y - 33 + drop, 7, 5, '#fff6e8', 2.2);
-    oval(c, x + 13, y - 39 + drop, 8, 5.5, '#fff6e8', 2.2);
-    oval(c, x + 24, y - 27 + drop, 4.5, 3.4, '#fff6e8', 2);
-    shine(c, x - 8, y - 44 + drop, 8, 3.5, -0.25);
-  }
-
-  // A glowing magic circle lying flat on the ground.
-  function runeCircle(c, x, y, radius, t, color = '#b58cff') {
-    c.save();
-    c.translate(x, y);
-    c.scale(1, 0.55);
-    glow(c, 0, 0, radius * 1.15, color, 0.3 + Math.sin(t * 1.6) * 0.08);
-    for (const [r, width] of [[radius, 5], [radius * 0.68, 3]]) {
-      c.beginPath();
-      c.arc(0, 0, r, 0, TAU);
-      c.strokeStyle = alpha(color, 0.85);
-      c.lineWidth = width;
-      c.stroke();
-    }
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * TAU + t * 0.25;
-      star(c, Math.cos(a) * radius * 0.84, Math.sin(a) * radius * 0.84, 9, '#ffffff');
-    }
-    star(c, 0, 0, radius * 0.5, alpha(color, 0.7), 4, 0.22);
-    c.restore();
-  }
-
   // A small floating island, for the distant sky. Drawn around (x, y).
   function islet(c, x, y, s, seed = 1) {
     const r = rng(seed);
@@ -1565,7 +1444,7 @@ window.Art = (() => {
     poly(c, [-56, 6, -10, 8, -22, 30, -44, 22], '#a96a40', 0);
     oval(c, 0, 0, 72, 17, '#7bcd63');
     oval(c, -12, -3, 38, 7, '#90dc76', 0);
-    const things = ['tree', 'pine', 'bush', 'crystal', 'shroomSmall'];
+    const things = ['tree', 'pine', 'bush', 'pine', 'tree'];
     for (const dx of [-36, 4, 40]) {
       const kind = things[(r() * things.length) | 0];
       c.save();
@@ -1577,14 +1456,701 @@ window.Art = (() => {
     c.restore();
   }
 
+  /* ====================================================== hub set pieces */
+
+  // The town fountain, with moving water. About 130 wide.
+  function fountain(c, x, y, t, rim = '#cfd6e8', trim = '#ffffff') {
+    shadow(c, x, y + 4, 74, 22);
+    oval(c, x, y - 8, 66, 30, rim);
+    oval(c, x, y - 14, 66, 30, trim);
+    oval(c, x, y - 14, 54, 22, '#47a8e6', 2.5);
+    for (let i = 0; i < 3; i++) {
+      const k = (t * 0.5 + i / 3) % 1;
+      c.beginPath();
+      c.ellipse(x, y - 14, 14 + k * 36, 6 + k * 14, 0, 0, TAU);
+      c.strokeStyle = `rgba(255,255,255,${(1 - k) * 0.7})`;
+      c.lineWidth = 2;
+      c.stroke();
+    }
+    box(c, x - 9, y - 66, 18, 54, 7, rim);
+    oval(c, x, y - 64, 28, 10, trim);
+    oval(c, x, y - 66, 21, 6, '#47a8e6', 2);
+    oval(c, x, y - 78, 7, 8, trim);
+    for (const side of [-1, 1]) {
+      for (const reach of [26, 40]) {
+        for (let i = 0; i < 7; i++) {
+          const k = (t * 1.1 + i / 7 + (reach > 30 ? 0.07 : 0)) % 1;
+          const dx = side * reach * k;
+          const dy = -82 - Math.sin(k * Math.PI) * (reach * 0.55) + k * k * 66;
+          dot(c, x + dx, y + dy, 2.8, '#d6f4ff');
+        }
+      }
+    }
+  }
+
+  // A small drawn picture for each game, centred on (x, y), about 60 across.
+  function gameIcon(c, id, x, y, s = 1) {
+    c.save();
+    c.translate(x, y);
+    c.scale(s, s);
+    if (id === 'turbo-karts') {
+      box(c, -27, -6, 54, 18, 8, '#ff6b5e');
+      box(c, -10, -18, 18, 14, 6, '#ffd43b', 2.5);
+      oval(c, -17, 13, 9, 9, '#3a4060');
+      oval(c, 17, 13, 9, 9, '#3a4060');
+      dot(c, -17, 13, 3, '#ffffff');
+      dot(c, 17, 13, 3, '#ffffff');
+    } else if (id === 'balloon-pop') {
+      for (const [bx, by, col] of [[-14, -6, '#ff6b6b'], [14, -8, '#ffd43b'], [0, -14, '#45c2ff']]) {
+        line(c, [bx, by + 12, 0, 28], OUTLINE, 2);
+        oval(c, bx, by, 12, 15, col);
+        shine(c, bx - 4, by - 6, 3, 4.5, 0.5);
+      }
+    } else if (id === 'goal-rush') {
+      oval(c, 0, 0, 24, 24, '#ffffff');
+      poly(c, [0, -10, 10, -3, 6, 9, -6, 9, -10, -3], '#2f3550', 2);
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * TAU - Math.PI / 2;
+        line(c, [Math.cos(a) * 10, Math.sin(a) * 10, Math.cos(a) * 22, Math.sin(a) * 22], OUTLINE, 2.5);
+      }
+    } else if (id === 'snack-stack') {
+      box(c, -24, 8, 48, 13, 6, '#e8a857');
+      box(c, -26, 0, 52, 9, 4, '#8a4a2e', 2.5);
+      box(c, -27, -7, 54, 8, 4, '#ffd43b', 2.5);
+      box(c, -25, -13, 50, 8, 4, '#62c152', 2.5);
+      c.beginPath();
+      c.moveTo(-24, -12);
+      c.bezierCurveTo(-22, -34, 22, -34, 24, -12);
+      c.closePath();
+      ink(c, '#e8a857');
+      for (const [sx, sy] of [[-9, -22], [3, -25], [11, -19]]) oval(c, sx, sy, 2.4, 1.6, '#fff3d6', 0);
+    } else if (id === 'snow-brawl') {
+      oval(c, -8, 4, 18, 17, '#ffffff');
+      oval(c, 15, -12, 11, 10, '#ffffff');
+      shine(c, -14, -3, 5, 4);
+      line(c, [4, -22, -8, -26], '#ffffff', 4);
+      line(c, [28, 2, 20, 12], '#ffffff', 4);
+    } else if (id === 'mini-golf') {
+      oval(c, 0, 17, 28, 9, '#62c152');
+      oval(c, 4, 17, 7, 2.8, OUTLINE, 0);
+      beam(c, 4, 16, 4, -24, 3, '#e8e8f2');
+      poly(c, [6, -24, 28, -17, 6, -9], '#ff6b6b', 2.5);
+      oval(c, -15, 13, 6, 6, '#ffffff', 2.5);
+    } else if (id === 'hub') {
+      poly(c, [-26, 4, 26, 4, 8, 24, -4, 18, -14, 20], '#a96a40');
+      oval(c, 0, 3, 28, 9, '#7bcd63');
+      c.save();
+      c.scale(0.38, 0.38);
+      SCENERY.pine[4](c, 0);
+      c.restore();
+      box(c, 8, -10, 14, 13, 3, '#fff1d6', 2.5);
+      poly(c, [6, -10, 15, -20, 24, -10], '#ff6b6b', 2.5);
+    } else if (id === 'casino') {
+      for (const [cx, cy, col] of [[-12, 8, '#e0564a'], [13, 10, '#3f7fe0'], [2, -9, '#2f2f3e']]) {
+        oval(c, cx, cy, 16, 16, col);
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * TAU;
+          dot(c, cx + Math.cos(a) * 12, cy + Math.sin(a) * 12, 2.4, '#ffffff');
+        }
+        oval(c, cx, cy, 7, 7, '#ffd76a', 2);
+      }
+    } else if (id === 'slots') {
+      box(c, -30, -19, 60, 38, 8, '#f2b84b');
+      for (const [i, name] of ['seven', 'cherry', 'seven'].entries()) {
+        box(c, -26 + i * 18, -14, 16, 28, 4, '#ffffff', 2);
+        slotSymbol(c, name, -18 + i * 18, 0, 0.34);
+      }
+    } else if (id === 'blackjack') {
+      c.save();
+      c.rotate(-0.22);
+      playingCard(c, -28, -26, { r: 1, s: 0 }, 32, 46);
+      c.restore();
+      c.save();
+      c.rotate(0.18);
+      playingCard(c, -3, -23, { r: 13, s: 1 }, 32, 46);
+      c.restore();
+    } else if (id === 'roulette') {
+      oval(c, 0, 0, 27, 27, '#8a5134');
+      for (let i = 0; i < 12; i++) {
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.arc(0, 0, 21, (i / 12) * TAU, ((i + 1) / 12) * TAU);
+        c.closePath();
+        c.fillStyle = i === 0 ? '#2f9d6a' : i % 2 ? '#d63b4c' : '#2f2f3e';
+        c.fill();
+      }
+      oval(c, 0, 0, 21, 21, null, 2);
+      oval(c, 0, 0, 8, 8, '#ffd76a');
+      oval(c, 13, -9, 3.5, 3.5, '#ffffff', 1.5);
+    } else if (id === 'crash') {
+      line(c, [-27, 22, -12, 18, 2, 8, 14, -8, 20, -22], '#ff8a4c', 5);
+      line(c, [-28, -22, -28, 23, 28, 23], OUTLINE, 3);
+      star(c, 20, -22, 13, '#ffd43b', 8, 0.55);
+    } else if (id === 'plinko') {
+      for (let r = 0; r < 4; r++) {
+        for (let i = 0; i <= r; i++) oval(c, (i - r / 2) * 15, -12 + r * 11, 3.2, 3.2, '#ffffff', 2);
+      }
+      oval(c, 4, -23, 7, 7, '#ffd43b', 2.5);
+      ['#ff6b6b', '#ffa447', '#ffd43b', '#ffa447', '#ff6b6b'].forEach((col, i) => box(c, -30 + i * 12.2, 24, 11, 8, 3, col, 2));
+    } else if (id === 'mines') {
+      oval(c, -2, 4, 19, 19, '#3a4060');
+      box(c, -8, -22, 12, 9, 3, '#8c93ad', 2.5);
+      line(c, [-2, -22, 6, -28, 16, -24], '#8a5134', 3);
+      star(c, 18, -24, 8, '#ffd43b', 6, 0.45);
+      shine(c, -9, -3, 5, 7, 0.6);
+    }
+    c.restore();
+  }
+
+  // The gate to a game: a bright archway with an awning. About 112 wide, 150 tall.
+  function gate(c, x, y, color, t, id) {
+    shadow(c, x, y + 1, 60, 13);
+    box(c, x - 55, y - 14, 110, 16, 7, '#cfd6e8');
+    c.beginPath();
+    c.moveTo(x - 46, y - 10);
+    c.lineTo(x - 46, y - 82);
+    c.arc(x, y - 82, 46, Math.PI, 0);
+    c.lineTo(x + 46, y - 10);
+    c.closePath();
+    ink(c, color, 3.5);
+    c.beginPath();
+    c.moveTo(x - 33, y - 10);
+    c.lineTo(x - 33, y - 80);
+    c.arc(x, y - 80, 33, Math.PI, 0);
+    c.lineTo(x + 33, y - 10);
+    c.closePath();
+    ink(c, shade(color, 0.72));
+    gameIcon(c, id, x, y - 56 + Math.sin(t * 2 + x) * 3, 0.95);
+    for (let i = 0; i < 9; i++) {
+      const a = Math.PI + (i / 8) * Math.PI;
+      oval(c, x + Math.cos(a) * 39.5, y - 81 + Math.sin(a) * 39.5, 3.4, 3.4, (Math.floor(t * 3) + i) % 2 ? '#ffffff' : '#fff1a8', 1.5);
+    }
+    shine(c, x - 39, y - 52, 3, 20, 0, 0.55);
+    snowCap(c, x, y - 134, 32, 13);
+  }
+
+  function trampoline(c, x, y, t, squash = 0) {
+    shadow(c, x, y + 2, 46, 15);
+    for (const dx of [-30, 0, 30]) beam(c, x + dx, y - 2, x + dx, y - 20, 4, '#8c93ad');
+    oval(c, x, y - 22, 42, 19, '#45c2ff');
+    oval(c, x, y - 22 + squash * 7, 31, 13, '#3a4060', 2.5);
+    star(c, x, y - 22 + squash * 7, 9, '#ffd43b', 5, 0.45);
+    shine(c, x - 26, y - 32, 8, 3, -0.3);
+  }
+
+  // A coin lying on the ground, waiting to be picked up.
+  function dropCoin(c, x, y, t, phase = 0, fall = 0) {
+    const float = Math.abs(Math.sin(t * 3 + phase)) * 5;
+    shadow(c, x, y, 9, 3.5);
+    c.save();
+    c.translate(x, y - 14 - float - fall);
+    c.scale(0.35 + 0.65 * Math.abs(Math.cos(t * 2.4 + phase)), 1);
+    coin(c, 0, 0, 11);
+    c.restore();
+  }
+
+  function flake(c, x, y, r) {
+    dot(c, x, y, r, '#ffffff');
+    if (r > 2.4) {
+      c.beginPath();
+      c.arc(x, y, r, 0, TAU);
+      c.strokeStyle = 'rgba(110,160,210,0.55)';
+      c.lineWidth = 0.8;
+      c.stroke();
+    }
+  }
+
+  // A non-player character's green name tag, with what they do underneath.
+  function namePill(c, x, y, name, title) {
+    const w = Math.max(textWidth(c, name, 14), textWidth(c, title, 11, 600)) + 22;
+    box(c, x - w / 2, y - 31, w, 33, 12, '#35b25a', 2.5);
+    label(c, name, x, y - 20, { size: 14, outline: 3 });
+    c.save();
+    c.font = `600 11px ${FONT}`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillStyle = '#eaffef';
+    c.fillText(title, x, y - 7);
+    c.restore();
+  }
+
+  /* ============================================================ trails */
+
+  const RAINBOW = ['#ff6b6b', '#ffa447', '#ffd43b', '#6bdc7a', '#58a8ff', '#a07cff'];
+
+  function heartPath(c, x, y, r) {
+    c.beginPath();
+    c.moveTo(x, y + r);
+    c.bezierCurveTo(x - r * 1.6, y - r * 0.1, x - r * 0.7, y - r * 1.3, x, y - r * 0.45);
+    c.bezierCurveTo(x + r * 0.7, y - r * 1.3, x + r * 1.6, y - r * 0.1, x, y + r);
+  }
+
+  // One piece of a trail. age runs from 0 (new) to 1 (gone).
+  function trailPiece(c, kind, x, y, age, seed, color = '#58a8ff') {
+    const fade = 1 - age;
+    c.save();
+    c.globalAlpha *= Math.min(1, fade * 1.6);
+    const lift = y - 8 - age * 12;
+    if (kind === 'dots') oval(c, x, y - 4, 5 * fade + 2, 3.5 * fade + 1.5, color, 1.8);
+    else if (kind === 'snow') {
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * Math.PI + seed;
+        line(c, [x - Math.cos(a) * 6, lift - Math.sin(a) * 6, x + Math.cos(a) * 6, lift + Math.sin(a) * 6], '#ffffff', 2.4);
+      }
+    } else if (kind === 'bubbles') {
+      oval(c, x + Math.sin(age * 9 + seed) * 4, lift - age * 12, 4 + (seed % 3), 4 + (seed % 3), 'rgba(200,240,255,0.65)', 1.8);
+    } else if (kind === 'hearts') {
+      heartPath(c, x, lift, 7);
+      ink(c, '#ff5f8f', 2);
+    } else if (kind === 'stars') {
+      star(c, x, lift, 9, OUTLINE, 5, 0.5);
+      star(c, x, lift, 6.5, '#ffd43b', 5, 0.5);
+    } else if (kind === 'confetti') {
+      c.translate(x, lift + age * 18);
+      c.rotate(seed + age * 6);
+      box(c, -4, -2.5, 8, 5, 1, RAINBOW[seed % RAINBOW.length], 1.5);
+    } else if (kind === 'rainbow') {
+      RAINBOW.forEach((col, i) => dot(c, x, y - 28 + i * 4.4, 3.2 * fade + 1, col));
+    }
+    c.restore();
+  }
+
+  /* ======================================================== button icons */
+
+  // White line icons for the toolbar, drawn inside a 28 x 28 square at (0, 0).
+  function icon(c, name, color = '#ffffff', off = false) {
+    c.save();
+    c.strokeStyle = color;
+    c.fillStyle = color;
+    c.lineWidth = 2.6;
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    const path = (pts, close) => {
+      c.beginPath();
+      c.moveTo(pts[0], pts[1]);
+      for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]);
+      if (close) c.closePath();
+      c.stroke();
+    };
+    const circle = (x, y, r, fill) => {
+      c.beginPath();
+      c.arc(x, y, r, 0, TAU);
+      if (fill) c.fill(); else c.stroke();
+    };
+    if (name === 'map') { path([3, 7, 10, 4, 18, 7, 25, 4, 25, 21, 18, 24, 10, 21, 3, 24], true); path([10, 4, 10, 21]); path([18, 7, 18, 24]); }
+    else if (name === 'shirt') path([9, 4, 3, 9, 6, 14, 9, 12, 9, 24, 19, 24, 19, 12, 22, 14, 25, 9, 19, 4, 14, 7], true);
+    else if (name === 'chat') { path([4, 5, 24, 5, 24, 19, 13, 19, 7, 24, 8, 19, 4, 19], true); for (const x of [10, 14, 18]) circle(x, 12, 1.3, true); }
+    else if (name === 'music') { path([11, 20, 11, 6, 22, 4, 22, 18]); circle(8, 20, 3.4, true); circle(19, 18, 3.4, true); }
+    else if (name === 'sound') { path([4, 11, 9, 11, 15, 5, 15, 23, 9, 17, 4, 17], true); c.beginPath(); c.arc(15, 14, 6, -0.9, 0.9); c.stroke(); c.beginPath(); c.arc(15, 14, 10, -0.9, 0.9); c.stroke(); }
+    else if (name === 'help') { c.beginPath(); c.arc(14, 11, 5.5, Math.PI, Math.PI * 2.4); c.quadraticCurveTo(14, 15, 14, 18); c.stroke(); circle(14, 23, 1.8, true); }
+    else if (name === 'home') { path([4, 13, 14, 4, 24, 13]); path([7, 12, 7, 24, 21, 24, 21, 12]); path([12, 24, 12, 17, 16, 17, 16, 24]); }
+    else if (name === 'shield') { path([14, 3, 23, 7, 22, 17, 14, 25, 6, 17, 5, 7], true); path([10, 14, 13, 17, 19, 10]); }
+    else if (name === 'user') { circle(14, 9, 5); c.beginPath(); c.arc(14, 26, 10, Math.PI, 0); c.stroke(); }
+    if (off) { c.strokeStyle = '#ff6b6b'; c.lineWidth = 3.4; path([4, 24, 24, 4]); }
+    c.restore();
+  }
+
+  /* ===================================================== cards and reels */
+
+  function slotSymbol(c, name, x, y, s = 1) {
+    c.save();
+    c.translate(x, y);
+    c.scale(s, s);
+    if (name === 'cherry') {
+      line(c, [-11, 8, -2, -16, 12, -20], '#3f9c4a', 5);
+      line(c, [11, 6, -2, -16], '#3f9c4a', 5);
+      for (const [cx, cy] of [[-12, 12], [12, 10]]) { oval(c, cx, cy, 12, 12, '#e0364a', 4); shine(c, cx - 4, cy - 4, 4, 3); }
+    } else if (name === 'lemon') {
+      c.beginPath();
+      c.moveTo(-28, 2);
+      c.quadraticCurveTo(-14, -26, 12, -16);
+      c.quadraticCurveTo(24, -12, 28, -2);
+      c.quadraticCurveTo(14, 26, -12, 16);
+      c.quadraticCurveTo(-22, 12, -28, 2);
+      ink(c, '#ffd83d', 4);
+      shine(c, -8, -9, 9, 5, -0.4);
+    } else if (name === 'melon') {
+      c.beginPath();
+      c.arc(0, -6, 28, 0.12, Math.PI - 0.12);
+      c.closePath();
+      ink(c, '#4fb34c', 4);
+      c.beginPath();
+      c.arc(0, -6, 21, 0.1, Math.PI - 0.1);
+      c.closePath();
+      c.fillStyle = '#ff5f6d';
+      c.fill();
+      for (const [sx, sy] of [[-10, 2], [0, 8], [10, 2]]) oval(c, sx, sy, 2.2, 3.4, OUTLINE, 0);
+    } else if (name === 'bell') {
+      c.beginPath();
+      c.moveTo(-23, 14);
+      c.quadraticCurveTo(-15, 8, -15, -6);
+      c.bezierCurveTo(-14, -28, 14, -28, 15, -6);
+      c.quadraticCurveTo(15, 8, 23, 14);
+      c.closePath();
+      ink(c, '#ffc92e', 4);
+      oval(c, 0, 20, 6, 6, '#e89a12', 3.5);
+      shine(c, -7, -9, 4, 9, 0.2);
+    } else if (name === 'star') {
+      star(c, 0, 0, 31, OUTLINE, 5, 0.5);
+      star(c, 0, 0, 24, '#45c2ff', 5, 0.5);
+      shine(c, -5, -8, 4, 3);
+    } else if (name === 'seven') {
+      poly(c, [-22, -24, 22, -24, 22, -13, 4, 25, -11, 25, 7, -11, -22, -11], '#e0364a', 4);
+      shine(c, -12, -19, 8, 2.5, 0);
+    } else if (name === 'bar') {
+      box(c, -29, -15, 58, 30, 8, '#3a4060', 4);
+      label(c, 'BAR', 0, 1, { size: 21, fill: '#ffd76a' });
+    } else if (name === 'crown') {
+      poly(c, [-26, 18, -29, -16, -13, -2, 0, -24, 13, -2, 29, -16, 26, 18], '#ffc92e', 4);
+      box(c, -26, 11, 52, 11, 4, '#f2a418', 3);
+      for (const [cx, col] of [[-14, '#45c2ff'], [0, '#e0364a'], [14, '#45c2ff']]) dot(c, cx, 16.5, 3.4, col);
+    }
+    c.restore();
+  }
+
+  function suitShape(c, s, x, y, r) {
+    c.fillStyle = s === 1 || s === 2 ? '#d62f45' : '#222640';
+    if (s === 1) { heartPath(c, x, y, r); c.fill(); }
+    else if (s === 2) { c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r * 0.8, y); c.lineTo(x, y + r); c.lineTo(x - r * 0.8, y); c.fill(); }
+    else if (s === 0) {
+      c.save(); c.translate(x, y); c.scale(1, -1); heartPath(c, 0, r * 0.15, r * 0.95); c.fill(); c.restore();
+      c.fillRect(x - r * 0.16, y, r * 0.32, r);
+    } else {
+      for (const [dx, dy] of [[0, -0.45], [-0.5, 0.2], [0.5, 0.2]]) dot(c, x + dx * r, y + dy * r, r * 0.45, c.fillStyle);
+      c.fillRect(x - r * 0.16, y, r * 0.32, r);
+    }
+  }
+
+  // card = { r: 1..13, s: 0..3 }, or null for a face-down card. (x, y) is top-left.
+  function playingCard(c, x, y, card, w = 60, h = 86) {
+    box(c, x, y, w, h, w * 0.14, card ? '#ffffff' : '#c22f40', 2.5);
+    if (!card) {
+      box(c, x + 5, y + 5, w - 10, h - 10, 5, '#a32536', 2);
+      star(c, x + w / 2, y + h / 2, w * 0.24, '#ffd76a', 5, 0.45);
+      return;
+    }
+    const rank = { 1: 'A', 11: 'J', 12: 'Q', 13: 'K' }[card.r] || String(card.r);
+    c.save();
+    c.font = `700 ${w * 0.34}px ${FONT}`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillStyle = card.s === 1 || card.s === 2 ? '#d62f45' : '#222640';
+    c.fillText(rank, x + w * 0.27, y + w * 0.27);
+    c.restore();
+    suitShape(c, card.s, x + w * 0.57, y + h * 0.62, w * 0.23);
+  }
+
+  /* ========================================================= game covers */
+
+  // The 16:9 picture on a game card. w x h is any 16:9 size.
+  function cover(c, w, h, id, color = '#45c2ff') {
+    c.save();
+    c.scale(w / 320, h / 180);
+    const sky_ = c.createLinearGradient(0, 0, 0, 180);
+    sky_.addColorStop(0, shade(color, 0.15));
+    sky_.addColorStop(1, shade(color, 0.6));
+    c.fillStyle = sky_;
+    c.fillRect(0, 0, 320, 180);
+    const random = rng(id.length * 131 + id.charCodeAt(0));
+    cloud(c, 40 + random() * 30, 34 + random() * 14, 0.5);
+    cloud(c, 255 + random() * 30, 28 + random() * 22, 0.65);
+    if (id === 'hub') {
+      c.fillStyle = '#7bcd63';
+      oval(c, 160, 176, 215, 66, '#7bcd63');
+      c.save(); c.translate(42, 142); SCENERY.pine[4](c, 1); c.restore();
+      c.save(); c.translate(272, 150); SCENERY.tree[4](c, 1); c.restore();
+      c.save(); c.translate(224, 128); c.scale(0.7, 0.7); SCENERY.house[4](c, 1); c.restore();
+      character(c, 118, 150, { t: 1, color: '#ff6b6b', hat: 'cap', lookX: 0.6 });
+      character(c, 163, 158, { t: 1, color: '#58a8ff', hat: 'crown' });
+      character(c, 85, 163, { t: 1, color: '#ffd43b', hat: 'party', lookX: 1 });
+    } else if (id === 'casino') {
+      c.fillStyle = '#6d2438';
+      c.fillRect(0, 0, 320, 180);
+      for (let i = 0; i < 9; i++) glow(c, i * 40, 14, 20, '#ffd76a', 0.7);
+      c.save(); c.translate(160, 174); c.scale(0.68, 0.68); SCENERY.casinoDoor[4](c); c.restore();
+      character(c, 42, 166, { t: 1, color: '#a07cff', hat: 'tophat', lookX: 1 });
+      character(c, 282, 166, { t: 1, color: '#43d6c5', hat: 'crown', lookX: -1 });
+    } else {
+      oval(c, 160, 190, 210, 52, shade(color, -0.2));
+      for (let i = 0; i < 12; i++) {
+        const sx = random() * 320;
+        const sy = 20 + random() * 105;
+        if (Math.abs(sx - 160) > 75) star(c, sx, sy, 3 + random() * 5, '#ffffff');
+      }
+      shadow(c, 160, 148, 58, 12);
+      gameIcon(c, id, 160, 88, 2.25);
+      character(c, 52, 163, { t: 1, color: ['#ff6b6b', '#ffd43b', '#6bdc7a'][id.length % 3], hat: ['cap', 'party', 'beanie'][id.charCodeAt(1) % 3], lookX: 1 });
+    }
+    c.restore();
+  }
+
+  /* ============================================================== casino */
+
+  // One floor tile of the casino. (x, y) is the top-left of a T-sized tile.
+  function floor(c, kind, x, y, tx, ty, T) {
+    const checker = (tx + ty) & 1;
+    if (kind === 'g') {
+      c.fillStyle = checker ? '#f4efe4' : '#e7e0d2';
+      c.fillRect(x, y, T, T);
+      const k = hash(tx, ty, 90) * T;
+      line(c, [x + k, y + 3, x + k * 0.6 + 8, y + T * 0.5, x + k * 0.8 + 4, y + T - 4], 'rgba(150,140,130,0.28)', 1.6);
+      c.strokeStyle = 'rgba(180,160,120,0.5)';
+      c.lineWidth = 1;
+      c.strokeRect(x + 0.5, y + 0.5, T - 1, T - 1);
+    } else if (kind === 'c') {
+      c.fillStyle = checker ? '#a8293c' : '#a02538';
+      c.fillRect(x, y, T, T);
+      poly(c, [x + T / 2, y + 10, x + T - 10, y + T / 2, x + T / 2, y + T - 10, x + 10, y + T / 2], '#8f1f31', 0);
+      dot(c, x + T / 2, y + T / 2, 3, '#e8a93f');
+      dot(c, x, y, 2.5, '#e8a93f');
+    } else if (kind === 'r') {
+      c.fillStyle = checker ? '#5b3592' : '#55308a';
+      c.fillRect(x, y, T, T);
+      star(c, x + 14, y + 14, 6, '#7d52b8');
+      dot(c, x + T - 13, y + T - 13, 4, '#ff8fd8');
+    } else if (kind === 'k') {
+      c.fillStyle = checker ? '#232848' : '#1f2442';
+      c.fillRect(x, y, T, T);
+      c.strokeStyle = 'rgba(87,224,255,0.28)';
+      c.lineWidth = 2;
+      c.strokeRect(x + 4, y + 4, T - 8, T - 8);
+      if (hash(tx, ty, 91) < 0.25) dot(c, x + T / 2, y + T / 2, 4, hash(tx, ty, 92) < 0.5 ? '#ff6fd8' : '#57e0ff');
+    } else if (kind === 'l' || kind === 'd') {
+      for (let i = 0; i < 4; i++) {
+        c.fillStyle = ['#9a6240', '#8f5a3a', '#a46b46'][(hash(tx, ty * 4 + i, 93) * 3) | 0];
+        c.fillRect(x, y + i * 12, T, 12);
+        c.fillStyle = 'rgba(40,20,10,0.35)';
+        c.fillRect(x, y + i * 12 + 10.6, T, 1.4);
+      }
+    }
+  }
+
+  const WALL_FACES = { g: '#e9d9b0', c: '#7d1f33', r: '#3e2170', k: '#151a36', l: '#6d3f2f', d: '#5a2f5f', '#': '#7d1f33' };
+
+  /*
+   * A wall tile. If the tile below is floor (room is its letter) it shows a
+   * front face there; otherwise only the top of the wall is seen.
+   */
+  function wall(c, x, y, T, room) {
+    c.fillStyle = '#2b2442';
+    c.fillRect(x, y, T, T);
+    if (!room) return;
+    const top = y + T * 0.2;
+    c.fillStyle = WALL_FACES[room] || WALL_FACES.c;
+    c.fillRect(x, top, T, T * 0.8);
+    c.fillStyle = 'rgba(255,255,255,0.1)';
+    c.fillRect(x + 6, top + 8, T - 12, T * 0.8 - 20);
+    c.fillStyle = '#f2b84b';
+    c.fillRect(x, top, T, 5);
+    c.fillRect(x, y + T - 9, T, 3);
+    c.fillStyle = OUTLINE;
+    c.fillRect(x, top - 1.5, T, 3);
+    c.fillRect(x, y + T - 3, T, 3);
+  }
+
+  // Soft light added on top of signs and machines.
+  function addGlow(c, x, y, r, color, strength = 0.3) {
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    glow(c, x, y, r, color, strength);
+    c.restore();
+  }
+
+  function neonSign(c, x, y, text, color, t) {
+    const w = textWidth(c, text, 20) + 30;
+    box(c, x - w / 2, y - 17, w, 34, 12, '#1b1636');
+    c.save();
+    c.shadowColor = color;
+    c.shadowBlur = 14;
+    roundPath(c, x - w / 2 + 4, y - 13, w - 8, 26, 9);
+    c.strokeStyle = color;
+    c.lineWidth = 2.5;
+    c.stroke();
+    c.restore();
+    label(c, text, x, y + 1, { size: 20, fill: shade(color, 0.55), glowColor: color });
+    addGlow(c, x, y, w * 0.62, color, 0.14 + Math.sin(t * 3 + x) * 0.04);
+  }
+
+  // An upright arcade or slot cabinet: body, lit top and screen.
+  function cabinet(c, x, y, color, w, h) {
+    shadow(c, x, y + 2, w * 0.66, 11);
+    box(c, x - w / 2, y - h, w, h, 11, color);
+    box(c, x - w / 2 - 3, y - h - 12, w + 6, 20, 9, shade(color, 0.25));
+    box(c, x - w / 2 + 4, y - 30, w - 8, 14, 6, shade(color, -0.3), 2.5);
+    shine(c, x - w / 2 + 7, y - h * 0.5, 2.5, h * 0.2, 0, 0.45);
+  }
+
+  function table(c, x, y, w, felt) {
+    shadow(c, x, y + 6, w * 0.56, 17);
+    for (const dx of [-w * 0.32, w * 0.32]) box(c, x + dx - 8, y - 22, 16, 28, 6, '#6d3f2f');
+    oval(c, x, y - 28, w / 2, 33, '#8a5134');
+    oval(c, x, y - 31, w / 2 - 9, 25, felt, 2.5);
+  }
+
+  function chips(c, x, y, color, n) {
+    for (let i = 0; i < n; i++) oval(c, x, y - i * 4, 7, 3.6, color, 1.8);
+  }
+
+  const COUCH_COLORS = ['#e0564a', '#3fb7a8', '#8a6fe0'];
+
+  // Draw a casino object standing at (x, y). t is time, extra is the object's data.
+  function casinoObject(c, kind, x, y, t, v = 0, extra = null) {
+    if (kind === 'slot') {
+      const color = ['#e0457f', '#3f7fe0', '#e89a12'][v % 3];
+      cabinet(c, x, y, color, 44, 78);
+      box(c, x - 17, y - 64, 34, 24, 5, '#ffffff', 2.5);
+      const names = ['cherry', 'seven', 'bell', 'star', 'lemon'];
+      for (let i = 0; i < 3; i++) {
+        slotSymbol(c, names[(Math.floor(t * 0.8 + x * 0.1) + i * 2 + v) % names.length], x - 10.5 + i * 10.5, y - 52, 0.17);
+      }
+      label(c, 'SLOT', x, y - 78, { size: 11, fill: '#fff3b0' });
+      beam(c, x + 23, y - 36, x + 27, y - 56, 3, '#cfd6e8');
+      oval(c, x + 27, y - 58, 5, 5, '#ff5a5f', 2.5);
+    } else if (kind === 'jackpot') {
+      cabinet(c, x, y, '#c22f40', 106, 118);
+      box(c, x - 52, y - 154, 104, 30, 13, '#ffc933');
+      label(c, 'JACKPOT', x, y - 139, { size: 19, fill: '#ffffff' });
+      box(c, x - 42, y - 98, 84, 42, 8, '#ffffff', 3);
+      for (let i = 0; i < 3; i++) {
+        box(c, x - 38 + i * 26, y - 94, 24, 34, 4, '#fff6de', 1.5);
+        slotSymbol(c, 'crown', x - 26 + i * 26, y - 77, 0.36);
+      }
+      for (let i = 0; i < 7; i++) dot(c, x - 42 + i * 14, y - 112, 3.6, (Math.floor(t * 4) + i) % 2 ? '#fff7d6' : '#ffc933');
+      label(c, '500x', x, y - 42, { size: 17, fill: '#ffd76a' });
+    } else if (kind === 'atm') {
+      cabinet(c, x, y, '#2f9d6a', 46, 74);
+      box(c, x - 16, y - 62, 32, 22, 5, '#bfffd8', 2.5);
+      coin(c, x, y - 51, 8);
+      label(c, 'ATM', x, y - 76, { size: 13 });
+    } else if (kind === 'crash' || kind === 'plinko' || kind === 'mines') {
+      const color = { crash: '#e0564a', plinko: '#2f8fd0', mines: '#4a9c52' }[kind];
+      cabinet(c, x, y, color, 64, 90);
+      box(c, x - 25, y - 76, 50, 44, 7, '#101430', 3);
+      c.save();
+      c.translate(x, y - 54);
+      gameIcon(c, kind, 0, kind === 'plinko' ? -2 : 0, 0.6 + Math.sin(t * 2 + x) * 0.02);
+      c.restore();
+      label(c, kind.toUpperCase(), x, y - 92, { size: 13, fill: '#ffffff' });
+      for (const dx of [-10, 4]) oval(c, x + dx, y - 23, 4, 3, '#ffd43b', 1.8);
+    } else if (kind === 'blackjack') {
+      table(c, x, y, 150, '#2f9d6a');
+      c.beginPath();
+      c.ellipse(x, y - 40, 44, 12, 0, 0.1, Math.PI - 0.1);
+      c.strokeStyle = 'rgba(255,255,255,0.7)';
+      c.lineWidth = 2;
+      c.stroke();
+      playingCard(c, x - 22, y - 46, { r: 1, s: 0 }, 19, 26);
+      playingCard(c, x + 2, y - 46, { r: 13, s: 1 }, 19, 26);
+      chips(c, x - 48, y - 25, '#e0564a', 4);
+      chips(c, x + 46, y - 27, '#3f7fe0', 3);
+    } else if (kind === 'roulette') {
+      table(c, x, y, 162, '#2f9d6a');
+      oval(c, x - 40, y - 34, 27, 17, '#8a5134', 2.5);
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * TAU + t * 0.7;
+        oval(c, x - 40 + Math.cos(a) * 18, y - 34 + Math.sin(a) * 10.5, 4.5, 3.4, i % 2 ? '#d63b4c' : '#2f2f3e', 0);
+      }
+      oval(c, x - 40, y - 34, 8, 5, '#ffd76a', 2);
+      for (let i = 0; i < 4; i++) {
+        for (let j = 0; j < 3; j++) box(c, x - 4 + i * 15, y - 45 + j * 9.5, 13, 8, 2, (i + j) % 2 ? '#d63b4c' : '#2f2f3e', 1.2);
+      }
+      chips(c, x + 60, y - 22, '#ffc933', 3);
+    } else if (kind === 'bar') {
+      shadow(c, x, y + 4, 130, 14);
+      // shelves of bottles behind the counter
+      box(c, x - 108, y - 128, 216, 48, 8, '#6d3f2f');
+      for (let i = 0; i < 12; i++) {
+        const col = ['#6bdc7a', '#ff6b6b', '#58a8ff', '#ffd43b', '#a07cff'][i % 5];
+        box(c, x - 98 + i * 17, y - 114 - (i % 3) * 3, 10, 24 + (i % 3) * 3, 4, col, 2);
+        box(c, x - 95 + i * 17, y - 121 - (i % 3) * 3, 4, 8, 1, col, 1.5);
+      }
+      box(c, x - 120, y - 38, 240, 40, 9, '#8a5134');
+      box(c, x - 126, y - 50, 252, 17, 7, '#c98a52');
+      for (let i = -2; i <= 2; i++) box(c, x + i * 44 - 14, y - 27, 28, 22, 5, '#a2683f', 2);
+      for (const dx of [-70, 50]) { box(c, x + dx, y - 65, 13, 17, 4, '#ffffff', 2); box(c, x + dx + 2, y - 61, 9, 11, 2, '#c4713f', 0); }
+    } else if (kind === 'stool') {
+      shadow(c, x, y, 13, 5);
+      beam(c, x, y, x, y - 18, 4, '#8c93ad');
+      oval(c, x, y - 21, 13, 7, '#e0564a');
+    } else if (kind === 'couch') {
+      const color = COUCH_COLORS[v % 3];
+      shadow(c, x, y + 2, 64, 12);
+      box(c, x - 54, y - 52, 108, 36, 15, shade(color, -0.12));
+      box(c, x - 58, y - 28, 116, 28, 12, color);
+      for (const dx of [-58, 38]) box(c, x + dx, y - 42, 20, 40, 10, shade(color, 0.1));
+      line(c, [x, y - 24, x, y - 6], shade(color, -0.3), 2.5);
+      shine(c, x - 24, y - 43, 14, 4, 0);
+    } else if (kind === 'table') {
+      shadow(c, x, y, 24, 9);
+      beam(c, x, y - 2, x, y - 16, 6, '#6d3f2f');
+      oval(c, x, y - 20, 24, 11, '#c98a52');
+      box(c, x - 6, y - 32, 10, 12, 3, '#ffffff', 2);
+    } else if (kind === 'djbooth') {
+      shadow(c, x, y + 3, 80, 12);
+      character(c, x, y - 34, { color: '#43d6c5', hat: 'headphones', t, lift: Math.abs(Math.sin(t * 6)) * 4, lookY: 0.6 });
+      box(c, x - 70, y - 40, 140, 42, 10, '#3a2f6a');
+      for (let i = 0; i < 12; i++) {
+        const height = 6 + Math.abs(Math.sin(t * 5 + i * 1.7)) * 17;
+        box(c, x - 56 + i * 9.6, y - 6 - height, 6, height, 2, ['#ff6fd8', '#57e0ff', '#ffd43b'][i % 3], 0);
+      }
+      for (const dx of [-42, 42]) {
+        oval(c, x + dx, y - 41, 20, 7, '#1b1636', 2);
+        oval(c, x + dx, y - 41, 6, 2.4, '#ff5f8f', 0);
+        line(c, [x + dx, y - 41, x + dx + Math.cos(t * 4) * 16, y - 41 + Math.sin(t * 4) * 5], '#cfd6e8', 1.5);
+      }
+    } else if (kind === 'speaker') {
+      shadow(c, x, y + 2, 28, 9);
+      box(c, x - 22, y - 78, 44, 80, 9, '#3a4060');
+      const beat = 1 + Math.max(0, Math.sin(t * 12)) * 0.08;
+      oval(c, x, y - 22, 15 * beat, 15 * beat, '#1b1636', 3);
+      oval(c, x, y - 22, 6, 6, '#8c93ad', 2);
+      oval(c, x, y - 57, 9 * beat, 9 * beat, '#1b1636', 3);
+      dot(c, x, y - 57, 3, '#8c93ad');
+    } else if (kind === 'plant') {
+      shadow(c, x, y, 20, 7);
+      for (const [dx, dy, a] of [[-14, -34, -0.7], [14, -34, 0.7], [-7, -48, -0.3], [8, -46, 0.3], [0, -54, 0]]) {
+        oval(c, x + dx, y + dy, 7, 17, '#3fae5a', 2.5, a);
+      }
+      poly(c, [x - 16, y - 22, x + 16, y - 22, x + 11, y + 2, x - 11, y + 2], '#d98b4f');
+      box(c, x - 18, y - 27, 36, 9, 4, '#e8a96a', 2.5);
+    } else if (kind === 'rope') {
+      shadow(c, x, y, 46, 6);
+      c.beginPath();
+      c.moveTo(x - 40, y - 34);
+      c.quadraticCurveTo(x, y - 8, x + 40, y - 34);
+      c.strokeStyle = OUTLINE;
+      c.lineWidth = 11;
+      c.stroke();
+      c.strokeStyle = '#d63b4c';
+      c.lineWidth = 6;
+      c.stroke();
+      for (const dx of [-40, 40]) {
+        beam(c, x + dx, y, x + dx, y - 36, 5, '#ffc933');
+        oval(c, x + dx, y - 39, 6, 6, '#ffd76a', 2.5);
+      }
+    } else if (kind === 'exit') {
+      box(c, x - 52, y - 8, 104, 22, 9, '#8e2437');
+      for (const dx of [-46, 46]) {
+        beam(c, x + dx, y + 2, x + dx, y - 74, 9, '#ffc933');
+        oval(c, x + dx, y - 80, 9, 9, '#ffd76a');
+      }
+      neonSign(c, x, y - 78, 'EXIT', '#6dffa8', t);
+    } else if (kind === 'fountain') {
+      fountain(c, x, y, t, '#e7e0d2', '#ffd76a');
+    } else if (kind === 'sign') {
+      neonSign(c, x, y - 18, extra.text, extra.color, t);
+    }
+  }
+
   return {
-    OUTLINE, TILE, FONT, GEM_COLORS, CRYSTAL_COLORS,
+    OUTLINE, TILE, FONT,
     rng, hash, shade, alpha,
     ink, roundPath, box, oval, dot, poly, line, beam, puff, shadow, shine, glow, star,
-    label, textWidth, bubble, keycap, prompt, banner, coin,
-    tile, shore, shimmer, edge, roundCorner, cliff, sky, runeCircle,
-    character, hat, sword,
-    gem, gemShape, portal,
-    sprite, stamp, clearCache, windmillSails, bouncyCap, islet,
+    label, textWidth, wrap, bubble, keycap, prompt, banner, coin, snowCap,
+    tile, shore, shimmer, edge, roundCorner, cliff, sky, cloud, islet,
+    character, hat,
+    sprite, stamp, clearCache, windmillSails,
+    fountain, gate, trampoline, gameIcon, cover, dropCoin, flake, namePill, trailPiece, icon, slotSymbol, playingCard,
+    floor, wall, casinoObject, addGlow, neonSign,
   };
 })();

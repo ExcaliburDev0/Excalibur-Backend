@@ -1,0 +1,174 @@
+/* Everything on screen over the hub and the casino. */
+html, body {
+  margin: 0; height: 100%; overflow: hidden; background: #8fd3ff; color: #fff;
+  font-family: "Fredoka", "Nunito", system-ui, sans-serif; user-select: none; -webkit-user-select: none;
+}
+#game { display: block; width: 100vw; height: 100vh; height: 100dvh; touch-action: none; }
+
+button { font-family: inherit; }
+kbd {
+  display: inline-block; min-width: 22px; padding: 1px 6px; font: 700 12px "Fredoka", system-ui, sans-serif; text-align: center;
+  color: var(--ink); background: #fff; border: 2px solid var(--ink); border-radius: 6px; box-shadow: 0 2px 0 var(--ink);
+}
+
+.w-ui { position: fixed; z-index: 10; }
+
+.w-card {
+  left: 12px; top: 12px; display: flex; gap: 10px; align-items: center; min-width: 200px; padding: 8px 18px 8px 8px;
+  background: #2f56a8; border: 3px solid var(--ink); border-radius: 22px; box-shadow: 0 5px 0 rgba(27, 22, 54, 0.35);
+}
+.w-avatar { width: 62px; height: 62px; }
+.w-name { font-weight: 700; font-size: 18px; text-shadow: 0 2px 0 var(--ink); }
+.w-name em { margin-left: 7px; padding: 1px 7px; font-style: normal; font-size: 11px; text-transform: uppercase; color: var(--ink); background: var(--gold); border-radius: 8px; text-shadow: none; }
+.w-coins { font-size: 19px; color: #ffe25c; text-shadow: 0 2px 0 var(--ink); }
+
+.w-toolbar { right: 12px; top: 12px; display: flex; gap: 7px; flex-wrap: wrap; justify-content: flex-end; max-width: calc(100vw - 250px); }
+.w-tool {
+  width: 44px; height: 44px; padding: 5px; display: grid; place-items: center; cursor: pointer;
+  background: #2f56a8; border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 4px 0 var(--ink);
+}
+.w-tool:hover { background: #3b6bc9; }
+.w-tool:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+
+.w-count {
+  position: fixed; z-index: 10; left: 20px; top: 98px; padding: 3px 12px; font-size: 13px; font-weight: 600;
+  background: rgba(27, 22, 54, 0.75); border-radius: 99px;
+}
+
+.w-chat { left: 12px; bottom: 54px; width: min(340px, calc(100vw - 24px)); }
+.w-log {
+  max-height: 136px; overflow-y: auto; padding: 6px 10px; margin-bottom: 6px; font-size: 14px; line-height: 1.35;
+  background: rgba(27, 22, 54, 0.55); border-radius: 12px; user-select: text; overflow-wrap: anywhere; scrollbar-width: thin;
+}
+.w-log:empty { display: none; }
+.w-log b { color: #ffe36b; }
+.w-chat:not(.active) .w-log { max-height: 96px; }
+.w-chat input {
+  width: 100%; padding: 9px 14px; font: 600 15px "Fredoka", system-ui, sans-serif; color: var(--ink);
+  background: #fff; border: 3px solid var(--ink); border-radius: 14px; outline: none; box-shadow: 0 4px 0 var(--ink);
+}
+.w-chat input:focus { border-color: #2f56a8; }
+
+.w-controls {
+  position: fixed; z-index: 9; left: 12px; bottom: 10px; display: flex; gap: 12px; align-items: center; padding: 5px 14px;
+  font-size: 13px; font-weight: 600; background: rgba(27, 22, 54, 0.8); border-radius: 99px; white-space: nowrap;
+}
+.w-controls span { display: inline-flex; gap: 5px; align-items: center; }
+
+.w-minimap { right: 12px; bottom: 12px; background: rgba(27, 22, 54, 0.7); border: 3px solid var(--ink); border-radius: 14px; cursor: pointer; }
+
+.w-banner { position: fixed; z-index: 8; top: 86px; left: 0; right: 0; display: flex; justify-content: center; pointer-events: none; }
+.w-banner-name {
+  font-size: clamp(30px, 5vw, 54px); font-weight: 700; letter-spacing: 0.02em; color: #fff; paint-order: stroke fill; -webkit-text-stroke: 7px var(--ink);
+  text-shadow: 0 0 14px var(--glow), 0 0 34px var(--glow); animation: w-banner 3.2s ease forwards;
+}
+@keyframes w-banner {
+  0% { opacity: 0; transform: translateY(18px) scale(0.85); }
+  14% { opacity: 1; transform: translateY(0) scale(1.03); }
+  22% { transform: scale(1); }
+  78% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-8px); }
+}
+
+.w-toast {
+  position: fixed; z-index: 55; left: 50%; bottom: 112px; transform: translateX(-50%); max-width: min(480px, 92vw); padding: 10px 18px;
+  font-weight: 600; text-align: center; background: var(--ink); border: 3px solid #fff; border-radius: 16px; pointer-events: none;
+}
+
+.w-dialog {
+  position: fixed; z-index: 20; left: 50%; bottom: 60px; transform: translateX(-50%); width: min(560px, 94vw); display: flex; gap: 12px;
+  padding: 14px 16px; color: var(--ink); background: #fff; border: 3px solid var(--ink); border-radius: 22px; box-shadow: 0 7px 0 rgba(27, 22, 54, 0.4);
+}
+.w-dialog > canvas { align-self: flex-end; flex: none; }
+.w-speech { flex: 1; min-width: 0; }
+.w-pill { display: inline-block; padding: 3px 14px; line-height: 1.2; color: #fff; background: #35b25a; border: 2.5px solid var(--ink); border-radius: 12px; text-align: center; }
+.w-pill b { display: block; font-size: 15px; }
+.w-pill small { display: block; font-size: 11px; opacity: 0.9; }
+.w-speech p { margin: 8px 0 0; min-height: 2.8em; font-size: 17px; line-height: 1.4; }
+.w-speech .w-buttons { justify-content: flex-end; margin-top: 8px; }
+
+.w-buttons { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 16px; }
+.w-button {
+  font: 700 16px "Fredoka", system-ui, sans-serif; color: var(--ink); background: var(--gold); border: 3px solid var(--ink);
+  border-radius: 14px; padding: 7px 20px; cursor: pointer; box-shadow: 0 4px 0 var(--ink);
+}
+.w-button:hover:not(:disabled) { filter: brightness(1.08); }
+.w-button:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.w-button:disabled { opacity: 0.45; cursor: default; }
+.w-button.quiet { background: #e6ecff; }
+.w-button.green { background: #62d65a; }
+.w-button.red { background: #ff7d72; }
+button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+.w-shade { position: fixed; z-index: 40; inset: 0; display: grid; place-items: center; padding: 14px; background: rgba(14, 22, 52, 0.58); }
+.w-small, .w-panel-card {
+  max-height: 100%; overflow: auto; background: #2f56a8; border: 4px solid var(--ink); border-radius: 26px; box-shadow: 0 8px 0 var(--ink);
+}
+.w-small { width: min(430px, 100%); padding: 20px 22px 24px; text-align: center; }
+.w-small h2 { margin: 0 0 8px; font-size: 27px; paint-order: stroke fill; -webkit-text-stroke: 5px var(--ink); }
+.w-small p { margin: 6px 0; font-size: 16px; line-height: 1.45; }
+.w-small dl { display: grid; grid-template-columns: auto 1fr; gap: 7px 12px; margin: 14px 0 0; text-align: left; align-items: center; }
+.w-small dt { text-align: right; }
+.w-small dd { margin: 0; font-size: 15px; }
+
+.w-panel-card { width: min(520px, 100%); }
+.w-panel-card.wide { width: min(780px, 100%); }
+.w-panel-card header {
+  position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 20px; background: #24437f; border-bottom: 3px solid var(--ink);
+}
+.w-panel-card h2 { margin: 0; flex: 1; font-size: 22px; }
+.w-x {
+  width: 34px; height: 34px; font-weight: 700; font-size: 18px; line-height: 1; color: var(--ink); background: #fff;
+  border: 3px solid var(--ink); border-radius: 11px; cursor: pointer; box-shadow: 0 3px 0 var(--ink);
+}
+.w-panel-body { padding: 16px 18px 20px; text-align: center; }
+.w-panel-body p { margin: 8px 0; line-height: 1.45; }
+.w-panel-body canvas { max-width: 100%; }
+.w-list { list-style: none; margin: 0; padding: 0; }
+.w-list li { margin: 6px 0; padding: 8px 12px; background: #3d6dc7; border: 3px solid var(--ink); border-radius: 12px; }
+
+.w-wheel {
+  position: fixed; z-index: 30; left: 50%; top: 50%; width: min(420px, 92vw); aspect-ratio: 1; transform: translate(-50%, -50%);
+  background: rgba(27, 22, 54, 0.72); border: 4px solid var(--ink); border-radius: 50%;
+}
+.w-wheel button {
+  position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 3px; width: 100px; padding: 7px 4px;
+  font-size: 13px; font-weight: 700; color: var(--ink); background: #fff; border: 3px solid var(--ink); border-radius: 14px; cursor: pointer;
+}
+.w-wheel button:hover { background: var(--gold); }
+.w-hub { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-weight: 600; font-size: 13px; opacity: 0.85; }
+
+.w-bigmap { border: 4px solid var(--ink); border-radius: 20px; background: #bfe6ff; box-shadow: 0 8px 0 var(--ink); cursor: pointer; }
+
+/* the shop and wardrobe */
+.s-top { display: flex; gap: 16px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.s-preview { background: #bfe6ff; border: 3px solid var(--ink); border-radius: 18px; }
+.s-tabs { display: flex; gap: 8px; justify-content: center; margin: 12px 0 8px; }
+.s-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 9px; }
+.s-item {
+  display: grid; justify-items: center; align-content: start; gap: 3px; padding: 7px 4px; font: 600 13px "Fredoka", system-ui, sans-serif; color: #fff;
+  background: #3d6dc7; border: 3px solid var(--ink); border-radius: 14px; cursor: pointer;
+}
+.s-item:hover { background: #4a7edc; }
+.s-item.picked { outline: 4px solid #fff; outline-offset: -1px; }
+.s-item.worn { background: #35b25a; }
+.s-item .coins { font-size: 13px; color: #ffe25c; }
+.s-note { min-height: 1.4em; color: #ffd7d7; }
+
+@media (max-width: 760px), (max-height: 520px) {
+  .w-controls { display: none; }
+  .w-chat { bottom: 10px; width: min(260px, 60vw); }
+  .w-chat .w-log, .w-chat:not(.active) .w-log { max-height: 60px; font-size: 12px; }
+  .w-card { min-width: 0; padding-right: 12px; }
+  .w-avatar { width: 46px; height: 46px; }
+  .w-count { top: 80px; }
+  .w-tool { width: 36px; height: 36px; padding: 3px; }
+  .w-toolbar { max-width: 55vw; }
+}
+
+/* tall phones: the buttons run down the right-hand side */
+@media (max-width: 560px) {
+  .w-toolbar { top: 12px; right: 8px; flex-direction: column; flex-wrap: nowrap; max-width: none; }
+  .w-card { max-width: calc(100vw - 72px); }
+  .lx-poll { right: 56px; width: min(250px, calc(100vw - 72px)); }
+}
