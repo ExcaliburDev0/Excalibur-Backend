@@ -165,6 +165,16 @@ window.SFX = (() => {
       });
     },
     hop() { tone({ freq: 260, to: 520, duration: 0.14, volume: 0.1 }); },
+    slam() {
+      hiss({ duration: 0.35, volume: 0.32, filter: 'lowpass', freq: 600, to: 80 });
+      tone({ freq: 95, to: 38, duration: 0.4, volume: 0.35 });
+      tone({ freq: 320, to: 90, type: 'square', duration: 0.12, volume: 0.1 });
+    },
+    thunder() {
+      hiss({ duration: 0.09, volume: 0.3, filter: 'highpass', freq: 2200 });
+      hiss({ duration: 1.4, volume: 0.24, filter: 'lowpass', freq: 500, to: 60 });
+    },
+    vent() { hiss({ duration: 0.3, volume: 0.14, freq: 700, to: 200, q: 5 }); tone({ freq: 180, to: 70, type: 'square', duration: 0.18, volume: 0.08 }); },
     announce() { [784, 1047, 784, 1319].forEach((f, i) => tone({ freq: f, type: 'triangle', duration: 0.2, volume: 0.11, delay: i * 0.1 })); },
   };
   const MENU = ['hover', 'select', 'back'];

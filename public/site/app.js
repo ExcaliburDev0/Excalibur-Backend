@@ -509,8 +509,8 @@ window.Site = (() => {
       return el('div', { class: 'xday' },
         block('gift', 'Daily reward', el('p', { class: 'note', text: 'Sign in and collect coins every day. Keep the streak for bigger ones.' }),
           el('div', { class: 'row' }, button('login', 'Sign in', 'gold', () => go('account')))),
-        block('check', 'Quests', el('p', { class: 'note', text: 'Three new jobs a day. Finish all of them for a free crate.' })),
-        block('shirt', 'Your look', el('p', { class: 'note', text: 'Hats, hair, jackets, pets and entrances, all earned in game.' }),
+        block('check', 'Quests', el('p', { class: 'note', text: 'Three new quests each day. Finish all of them for a free crate.' })),
+        block('shirt', 'Your look', el('p', { class: 'note', text: 'Hats, hair, jackets, pets and entrances, bought with coins.' }),
           el('div', { class: 'row' }, button('shirt', 'See the shop', 'alt', () => go('shop')))));
     }
     const daily = user.daily;
@@ -783,7 +783,7 @@ window.Site = (() => {
   }
   const tourSeen = () => (state.user ? !!state.user.seen.tour : store.get('tourDone', false));
   function afterIntro() {
-    if (!tourSeen() && state.route === 'games') setTimeout(tour, 300);
+    if (!tourSeen() && state.route === 'games') setTimeout(() => { if (state.route === 'games') tour(); }, 300);
   }
 
   /* =================================================================== tour */
@@ -795,6 +795,7 @@ window.Site = (() => {
     { sel: '#coinsBtn', title: 'Coins', text: 'You earn them by playing and finishing quests, and spend them on cosmetics, games and the tables.' },
     { sel: '#meBtn', title: 'You', text: 'Your account, your look and the settings. You can replay this tour from Settings.' },
   ];
+  let endTour = null;      // set while the tour is open
   function tour() {
     if (state.route !== 'games') go('games');
     document.querySelectorAll('.xtut').forEach((n) => n.remove());
@@ -804,6 +805,7 @@ window.Site = (() => {
     document.body.append(node);
     let i = 0;
     const end = () => {
+      endTour = null;
       node.remove();
       store.set('tourDone', true);
       if (state.user && !state.user.seen.tour) api('/api/seen', { what: 'tour' }).then(took).catch(() => {});
@@ -825,7 +827,7 @@ window.Site = (() => {
     }
     const next = () => {
       i += 1;
-      if (i >= STEPS.length) { end(); toast('That is the lot. Pick something.'); return; }
+      if (i >= STEPS.length) { end(); toast('Tour finished.'); return; }
       show();
     };
     function show() {
@@ -842,6 +844,7 @@ window.Site = (() => {
     window.addEventListener('resize', place);
     window.addEventListener('keydown', keys, true);
     show();
+    endTour = end;
   }
 
   /* ================================================================ routing */
@@ -856,6 +859,8 @@ window.Site = (() => {
   }
 
   function render() {
+    // the tour points at the home screen, so leaving it closes the tour
+    if (endTour && state.route !== 'games') endTour();
     const scroll = view.scrollTop;
     const same = view.dataset.route === state.route + '/' + state.arg;
     if (cleanup) { cleanup(); cleanup = null; }

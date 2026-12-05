@@ -8,7 +8,7 @@ window.CasinoGames = (() => {
   const { el, api, picture } = Net;
   const TITLES = {
     slots: 'Slots', jackpot: 'Jackpot Machine', roulette: 'Roulette', blackjack: 'Blackjack',
-    crash: 'Crash', plinko: 'Plinko', mines: 'Mines', daily: 'Daily Reward',
+    crash: 'Crash', plinko: 'Plinko', mines: 'Mines', dice: 'Dice', wheel: 'Money Wheel', daily: 'Daily Reward',
   };
   const TAU = Math.PI * 2;
 
@@ -87,7 +87,8 @@ window.CasinoGames = (() => {
     SFX.play('error');
   }
 
-  const play = (game, body) => api('/api/casino/' + game, body);
+  // At a High Limit table every bet says so; the server checks you are really in that room.
+  const play = (game, body) => api('/api/casino/' + game, current && current.high ? { ...body, high: true } : body);
   const roundState = () => api('/api/casino/state');
 
   /* ================================================================== slots */
@@ -204,14 +205,17 @@ window.CasinoGames = (() => {
   const WHEEL = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
   const RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
   const CHIPS = [1, 5, 25, 100, 500];
-  const placed = new Map(); // bet key -> {type, value, amount}, kept between visits
+  const HIGH_CHIPS = [100, 500, 1000, 2500, 5000];
+  const boards = { low: new Map(), high: new Map() }; // bet key -> {type, value, amount}, kept between visits
   const colorOf = (n) => (n === 0 ? '#2f9d5a' : RED.has(n) ? '#d6384c' : '#2a2c40');
 
   function roulette(game, limits) {
+    const chips = game.high ? HIGH_CHIPS : CHIPS;
+    const placed = boards[game.high ? 'high' : 'low'];
     const view = stage(250, 250);
     const status = statusLine();
     const total = el('b');
-    let chip = 5;
+    let chip = chips[game.high ? 0 : 1];
     let history = [];
     let spinning = false;
     let angle = 0;
@@ -270,7 +274,7 @@ window.CasinoGames = (() => {
     });
 
     const chipRow = el('div', { class: 'g-chips' });
-    const chipButtons = CHIPS.map((value) => el('button', {
+    const chipButtons = chips.map((value) => el('button', {
       type: 'button', class: 'g-chip', text: String(value),
       onclick: () => { chip = value; SFX.play('click'); refresh(); },
     }));
@@ -296,7 +300,7 @@ window.CasinoGames = (() => {
         badge.hidden = !bet;
         node.classList.toggle('won', !!winner && winner.has(key));
       }
-      chipButtons.forEach((b, i) => b.classList.toggle('picked', CHIPS[i] === chip));
+      chipButtons.forEach((b, i) => b.classList.toggle('picked', chips[i] === chip));
       total.textContent = fmt(sum());
       spinButton.disabled = spinning || sum() < limits.min;
       undo.disabled = spinning;
@@ -891,6 +895,172 @@ window.CasinoGames = (() => {
       bet.node, el('div', { class: 'w-buttons' }, go, out)];
   }
 
+  /* =================================================================== dice */
+
+  let diceTarget = 50;
+
+  function dice(game, limits) {
+    const view = stage(440, 150);
+    const status = statusLine();
+    const bet = betControl(limits.min, limits.max);
+    const info = el('p', { class: 'g-mult' });
+    const slider = el('input', { type: 'range', min: 2, max: 95, step: 1, value: diceTarget, class: 'g-slider', 'aria-label': 'Roll under' });
+    let shown = 50;
+    let run = null;
+    let last = null;
+    const roll = button('Roll', send, 'green big');
+
+    function refresh() {
+      diceTarget = Number(slider.value);
+      info.textContent = `Win if the roll is under ${diceTarget}. Chance ${diceTarget}%, pays ${(98 / diceTarget).toFixed(2)}x.`;
+    }
+    slider.oninput = () => { last = null; refresh(); };
+
+    async function send() {
+      if (run) return;
+      run = { start: performance.now() / 1000, reply: null };
+      roll.disabled = slider.disabled = true;
+      bet.lock(true);
+      world.holdCoins(true);
+      status.say('Rolling...');
+      try {
+        const reply = await play('dice', { bet: bet.value(), target: diceTarget });
+        if (!game.alive) return;
+        run.reply = reply;
+      } catch (err) {
+        fail(status, err);
+        finish();
+      }
+    }
+
+    function finish() {
+      run = null;
+      roll.disabled = slider.disabled = false;
+      bet.lock(false);
+      world.holdCoins(false);
+    }
+
+    function paint() {
+      const now = performance.now() / 1000;
+      if (run) {
+        if (run.reply && now - run.start > 0.7) {
+          last = run.reply;
+          shown = last.roll;
+          verdict(status, last.bet, last.payout, `Rolled ${last.roll.toFixed(2)}.`);
+          finish();
+        } else {
+          shown = Math.random() * 100;
+          if (Math.random() < 0.25) SFX.play('tick', 0.5);
+        }
+      }
+      const c = view.begin();
+      Art.box(c, 4, 4, 432, 142, 22, '#1d2b26', 3.5);
+      const x = (n) => 30 + (n / 100) * 380;
+      Art.box(c, 28, 96, 384, 20, 9, '#8c3440', 3);
+      Art.box(c, 28, 96, Math.max(18, x(diceTarget) - 28), 20, 9, '#3c8c5c', 3);
+      for (const n of [0, 25, 50, 75, 100]) Art.label(c, String(n), x(n), 132, { size: 11, fill: '#c8d8d0' });
+      Art.box(c, x(shown) - 4, 88, 8, 36, 3, '#f4efe2', 2.5);
+      const colour = !last || run ? '#ffffff' : last.payout > 0 ? '#8ee0a0' : '#ff8a90';
+      Art.label(c, shown.toFixed(2), 220, 52, { size: 44, fill: colour });
+    }
+
+    status.say('Set your odds and roll.');
+    refresh();
+    game.paint = paint;
+    return [view.canvas, status.node, el('div', { class: 'g-row' }, el('span', { text: 'Roll under' }), slider), info,
+      bet.node, el('div', { class: 'w-buttons' }, roll)];
+  }
+
+  /* ================================================================== wheel */
+
+  const SEGMENT = { 0: '#2c2a36', 1: '#5c6c8c', 2: '#3c7c5c', 3: '#9c6c34', 10: '#c4a23c' };
+
+  function wheel(game, limits, tables) {
+    const segments = tables.wheel;
+    const view = stage(300, 300);
+    const status = statusLine();
+    const bet = betControl(limits.min, limits.max);
+    const slice = TAU / segments.length;
+    let angle = 0;
+    let run = null;
+    const spin = button('Spin', send, 'green big');
+
+    async function send() {
+      if (run) return;
+      run = {};
+      spin.disabled = true;
+      bet.lock(true);
+      world.holdCoins(true);
+      status.say('Spinning...');
+      let reply;
+      try {
+        reply = await play('wheel', { bet: bet.value() });
+      } catch (err) {
+        fail(status, err);
+        finish();
+        return;
+      }
+      if (!game.alive) return;
+      // the pointer is at the top: turn until the winning segment sits under it
+      const wanted = -(reply.index + 0.5) * slice;
+      let to = wanted;
+      while (to < angle + TAU * 4) to += TAU;
+      run = { reply, from: angle, to, start: performance.now() / 1000, time: 3.4 };
+    }
+
+    function finish() {
+      run = null;
+      spin.disabled = false;
+      bet.lock(false);
+      world.holdCoins(false);
+    }
+
+    function paint() {
+      const now = performance.now() / 1000;
+      if (run && run.reply) {
+        const k = Math.min(1, (now - run.start) / run.time);
+        const before = Math.floor(angle / slice);
+        angle = run.from + (run.to - run.from) * ease(k);
+        if (Math.floor(angle / slice) !== before) SFX.play('tick', 0.6);
+        if (k >= 1) {
+          const { reply } = run;
+          verdict(status, reply.bet, reply.payout, `${reply.mult}x.`);
+          finish();
+        }
+      }
+      const c = view.begin();
+      Art.oval(c, 150, 152, 142, 142, '#8a6c30', 4);
+      segments.forEach((mult, i) => {
+        const a = angle - Math.PI / 2 + i * slice;
+        c.beginPath();
+        c.moveTo(150, 152);
+        c.arc(150, 152, 130, a, a + slice);
+        c.closePath();
+        c.fillStyle = SEGMENT[mult] || SEGMENT[0];
+        c.fill();
+        c.strokeStyle = '#e0bc52';
+        c.lineWidth = 1;
+        c.stroke();
+        c.save();
+        c.translate(150, 152);
+        c.rotate(a + slice / 2 + Math.PI / 2);
+        c.fillStyle = '#ffffff';
+        c.font = `700 11px ${Art.FONT}`;
+        c.textAlign = 'center';
+        c.fillText(String(mult), 0, -114);
+        c.restore();
+      });
+      Art.oval(c, 150, 152, 34, 34, '#e0bc52', 3.5);
+      Art.poly(c, [138, 4, 162, 4, 150, 34], '#d8404c', 3);
+    }
+
+    status.say('Place a bet and spin.');
+    game.paint = paint;
+    return [view.canvas, status.node,
+      el('p', { class: 'g-mult', text: 'Segments pay 1x, 2x, 3x or 10x your bet. Dark segments pay nothing.' }),
+      bet.node, el('div', { class: 'w-buttons' }, spin)];
+  }
+
   /* ================================================================== daily */
 
   function daily(game) {
@@ -968,8 +1138,9 @@ window.CasinoGames = (() => {
 
   let paytables = null;
 
-  async function open(name) {
+  async function open(name, options = {}) {
     if (!TITLES[name]) return;
+    const high = !!options.high && name !== 'daily' && name !== 'jackpot';
     let state = paytables;
     if (name !== 'daily' && !state) {
       try {
@@ -979,11 +1150,12 @@ window.CasinoGames = (() => {
         return;
       }
     }
-    const game = { name, alive: true, paint: null, crash: null };
-    const { limits, paytables: tables } = state || {};
+    const game = { name, high, alive: true, paint: null, crash: null };
+    const tables = state && state.paytables;
+    const limits = state && (high ? state.high : state.limits);
     SFX.play('open');
     // The panel first: closing the old one must not touch the new game.
-    world.openPanel(TITLES[name], [], {
+    world.openPanel(TITLES[name] + (high ? ' - High Limit' : ''), [], {
       wide: name !== 'daily' && name !== 'mines',
       paint: () => { if (game.paint) game.paint(); },
       onClose: () => {
@@ -994,7 +1166,9 @@ window.CasinoGames = (() => {
     });
     current = game;
     let content;
-    if (name === 'slots') content = slots(game, 'slots', { ...tables.slots, max: limits.max });
+    if (name === 'slots') content = slots(game, 'slots', { ...tables.slots, ...(high ? { min: limits.min } : {}), max: limits.max });
+    else if (name === 'dice') content = dice(game, limits);
+    else if (name === 'wheel') content = wheel(game, limits, tables);
     else if (name === 'jackpot') content = slots(game, 'jackpot', { ...tables.jackpot, max: limits.max });
     else if (name === 'roulette') content = roulette(game, limits);
     else if (name === 'blackjack') content = blackjack(game, limits);

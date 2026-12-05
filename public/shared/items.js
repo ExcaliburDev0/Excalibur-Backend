@@ -44,16 +44,16 @@
 
   many('hat', [
     ['none', 'No hat', 0],
-    ['cap', 'Red Cap', 0, 'cap'], ['party', 'Leftover Party Hat', 200], ['flower', 'Flower Crown', 200], ['beanie', 'Teal Beanie', 300],
-    ['headphones', 'Headset', 400], ['viking', 'Viking Helm', 500], ['tophat', 'Top Hat', 600], ['crown', 'Crown', 2500, 'crown', null, null, 'Heavy is the head. Worth it.'],
-    ['cap-black', 'Blackout Cap', 180, 'snapback', '#23252c', '#f2b84b'], ['cap-olive', 'Surplus Cap', 150, 'snapback', '#5c6b3a', '#d8cfa8'],
-    ['beanie-black', 'Night Shift Beanie', 220, 'knit', '#23252c', '#3a3d47'], ['beanie-rust', 'Dockhand Beanie', 220, 'knit', '#a4482b', '#7d3420'],
-    ['bucket', 'Bucket Hat', 250, 'bucket', '#3d5a73', '#2c4358'], ['fedora', 'Alibi Fedora', 650, 'fedora', '#4b3a2f', '#1c1612'],
-    ['cowboy', 'Out Of Town', 700, 'cowboy', '#8a5a32', '#3a2413'], ['hardhat', 'Foreman', 350, 'hardhat', '#f0b323', '#a97b0e'],
-    ['racer', 'Racing Lid', 900, 'helmet', '#c8323c', '#f4f6ff'], ['stealth', 'Stealth Lid', 1100, 'helmet', '#1b1d24', '#3dd7ff'],
-    ['horns', 'Bad Influence', 1200, 'horns', '#b3202e'], ['halo', 'Plausible Innocence', 1400, 'halo', '#ffe27a'],
-    ['pirate', 'Repossessor', 950, 'pirate', '#17181d', '#f4f6ff'], ['wizardhat', 'Probably A Wizard', 1600, 'wizard', '#33307a', '#ffd43b'],
-    ['flamecrown', 'Burning Question', 3200, 'flamecrown', '#ff7a1a', '#ffd43b'],
+    ['cap', 'Red Cap', 0, 'cap'], ['party', 'Party Hat', 200], ['flower', 'Flower Crown', 200], ['beanie', 'Teal Beanie', 300],
+    ['headphones', 'Headset', 400], ['viking', 'Viking Helm', 500], ['tophat', 'Top Hat', 600], ['crown', 'Crown', 2500, 'crown', null, null, 'Gold, with red stones.'],
+    ['cap-black', 'Blackout Cap', 180, 'snapback', '#23252c', '#f2b84b'], ['cap-olive', 'Olive Cap', 150, 'snapback', '#5c6b3a', '#d8cfa8'],
+    ['beanie-black', 'Black Beanie', 220, 'knit', '#23252c', '#3a3d47'], ['beanie-rust', 'Rust Beanie', 220, 'knit', '#a4482b', '#7d3420'],
+    ['bucket', 'Bucket Hat', 250, 'bucket', '#3d5a73', '#2c4358'], ['fedora', 'Fedora', 650, 'fedora', '#4b3a2f', '#1c1612'],
+    ['cowboy', 'Cowboy Hat', 700, 'cowboy', '#8a5a32', '#3a2413'], ['hardhat', 'Hard Hat', 350, 'hardhat', '#f0b323', '#a97b0e'],
+    ['racer', 'Racing Helmet', 900, 'helmet', '#c8323c', '#f4f6ff'], ['stealth', 'Stealth Helmet', 1100, 'helmet', '#1b1d24', '#3dd7ff'],
+    ['horns', 'Horns', 1200, 'horns', '#b3202e'], ['halo', 'Halo', 1400, 'halo', '#ffe27a'],
+    ['pirate', 'Pirate Hat', 950, 'pirate', '#17181d', '#f4f6ff'], ['wizardhat', 'Wizard Hat', 1600, 'wizard', '#33307a', '#ffd43b'],
+    ['flamecrown', 'Flame Crown', 3200, 'flamecrown', '#ff7a1a', '#ffd43b'],
   ]);
 
   many('hair', [
@@ -64,7 +64,7 @@
     ['sweep-black', 'Side Sweep', 150, 'sweep', '#24212b'], ['sweep-silver', 'Silver Sweep', 600, 'sweep', '#cfd5e2'],
     ['long-black', 'Long, Black', 300, 'long', '#201c26'], ['long-purple', 'Long, Violet', 500, 'long', '#7b4fd0'],
     ['bun-brown', 'Top Knot', 250, 'bun', '#573722'], ['pony-red', 'Ponytail', 300, 'pony', '#a33528'],
-    ['afro-black', 'Afro', 400, 'afro', '#1f1a1c'], ['flame-hair', 'Heatwave', 2200, 'flamehair', '#ff6a1f', '#ffd43b'],
+    ['afro-black', 'Afro', 400, 'afro', '#1f1a1c'], ['flame-hair', 'Flame Hair', 2200, 'flamehair', '#ff6a1f', '#ffd43b'],
   ]);
 
   many('face', [
@@ -74,7 +74,7 @@
     ['visor-red', 'Red Visor', 700, 'visor', '#ff3d52'], ['visor-cyan', 'Cyan Visor', 700, 'visor', '#31e0ff'],
     ['eyepatch', 'Eyepatch', 300, 'eyepatch', '#17181d'], ['monocle', 'Monocle', 550, 'monocle', '#f2b84b'],
     ['bandana-red', 'Bandana, Red', 350, 'bandana', '#b3262f'], ['bandana-black', 'Bandana, Black', 350, 'bandana', '#1c1e25'],
-    ['stache', 'Convincing Moustache', 200, 'stache', '#3b2619'], ['stubble', 'Long Week', 100, 'stubble', '#2b2330'],
+    ['stache', 'Moustache', 200, 'stache', '#3b2619'], ['stubble', 'Stubble', 100, 'stubble', '#2b2330'],
     ['warpaint', 'War Paint', 250, 'warpaint', '#d8343f'], ['starshades', 'Star Shades', 800, 'starshades', '#ffd43b'],
     ['threed', '3D Glasses', 450, 'threed'], ['cyber', 'Cyber Eye', 2100, 'cyber', '#ff2d55'],
   ]);
@@ -86,8 +86,8 @@
     ['tee-black', 'Black Tee', 100, 'tee', '#1d1f26'], ['tee-band', 'Tour Tee', 200, 'logotee', '#1d1f26', '#f2b84b'],
     ['jersey-home', 'Home Jersey', 350, 'jersey', '#1f4fa8', '#f4f6ff'], ['jersey-away', 'Away Jersey', 350, 'jersey', '#f4f6ff', '#c8323c'],
     ['leather', 'Leather Jacket', 800, 'jacket', '#2a211d', '#c9c2b8'], ['varsity', 'Varsity Jacket', 700, 'varsity', '#1f3d34', '#e8e0cc'],
-    ['bomber', 'Bomber', 650, 'jacket', '#4d5a33', '#e07a2b'], ['suit', 'Closing Suit', 1500, 'suit', '#20263a', '#b3202e'],
-    ['tux', 'Tuxedo', 2400, 'suit', '#101116', '#101116', 'For when you intend to lose politely.'],
+    ['bomber', 'Bomber', 650, 'jacket', '#4d5a33', '#e07a2b'], ['suit', 'Navy Suit', 1500, 'suit', '#20263a', '#b3202e'],
+    ['tux', 'Tuxedo', 2400, 'suit', '#101116', '#101116', 'Black tie.'],
     ['vest', 'Dealer Vest', 450, 'vest', '#5a1620', '#f2b84b'], ['flannel', 'Flannel', 300, 'flannel', '#8c2f2f', '#2b2320'],
     ['track', 'Track Jacket', 500, 'track', '#14161d', '#f4f6ff'], ['armor', 'Plate Armour', 2800, 'armor', '#aeb6c8', '#f2b84b'],
     ['hivis', 'Hi-Vis', 200, 'hivis', '#e6ff3d', '#c9ced8'],
@@ -99,7 +99,7 @@
     ['cargo', 'Cargos', 300, 'cargo', '#6a6a45', '#4d4d31'], ['shorts', 'Gym Shorts', 120, 'shorts', '#2b2e38', '#f4f6ff'],
     ['camo', 'Camo', 450, 'camo', '#58633a', '#2f3a22'], ['joggers', 'Joggers', 250, 'joggers', '#6e737f', '#f4f6ff'],
     ['slacks', 'Slacks', 350, 'pants', '#2a2f40'], ['plaid', 'Plaid', 400, 'plaid', '#7d2630', '#1d1f26'],
-    ['goldpants', 'Bad Taste, Expensive', 2000, 'pants', '#d9a62f'], ['greaves', 'Greaves', 1200, 'greaves', '#9aa3b8', '#f2b84b'],
+    ['goldpants', 'Gold Trousers', 2000, 'pants', '#d9a62f'], ['greaves', 'Greaves', 1200, 'greaves', '#9aa3b8', '#f2b84b'],
   ]);
 
   many('shoes', [
@@ -107,7 +107,7 @@
     ['kicks-white', 'White Sneakers', 200, 'sneaker', '#f4f6ff', '#c8323c'], ['kicks-black', 'Black Sneakers', 200, 'sneaker', '#1d1f26', '#f4f6ff'],
     ['kicks-red', 'Red Sneakers', 250, 'sneaker', '#c8323c', '#f4f6ff'], ['kicks-blue', 'Blue Sneakers', 250, 'sneaker', '#2f66c9', '#f4f6ff'],
     ['boots', 'Work Boots', 300, 'boot', '#8a5a2b', '#3a2413'], ['combat', 'Combat Boots', 450, 'boot', '#23252c', '#0f1014'],
-    ['hightop', 'High Tops', 600, 'hightop', '#f4f6ff', '#1d1f26'], ['slides', 'Slides With Socks', 150, 'slides', '#23252c', '#f4f6ff'],
+    ['hightop', 'High Tops', 600, 'hightop', '#f4f6ff', '#1d1f26'], ['slides', 'Slides', 150, 'slides', '#23252c', '#f4f6ff'],
     ['skates', 'Skates', 900, 'skate', '#7a1f2b', '#f2b84b'], ['goldkicks', 'Gold Kicks', 2300, 'sneaker', '#f2b84b', '#fff2c2'],
     ['moon', 'Moon Boots', 800, 'boot', '#cfd5e2', '#31e0ff'], ['neonkicks', 'Neon Runners', 1000, 'sneaker', '#17181d', '#39ff88'],
   ]);
@@ -119,30 +119,30 @@
     ['wings-white', 'White Wings', 2600, 'wings', '#f4f6ff'], ['wings-bat', 'Bat Wings', 2200, 'batwings', '#3a1f4a'],
     ['jetpack', 'Jetpack', 1700, 'jetpack', '#aeb6c8', '#ff7a1a'], ['katana', 'Katana', 1400, 'katana', '#c8323c'],
     ['guitar', 'Guitar', 600, 'guitar', '#a4482b'], ['shield', 'Round Shield', 750, 'shield', '#2f66c9', '#f2b84b'],
-    ['duffel', 'Unmarked Duffel', 900, 'duffel', '#2b3026'],
+    ['duffel', 'Duffel Bag', 900, 'duffel', '#2b3026'],
   ]);
 
   many('trail', [
     ['none', 'No trail', 0],
-    ['dots', 'Footprints', 250], ['snow', 'Cold Front', 300], ['bubbles', 'Bubbles', 400], ['hearts', 'Heartbreaker', 500],
-    ['stars', 'Stars', 600], ['confetti', 'Confetti', 800], ['rainbow', 'Spectrum', 1200], ['fire', 'Scorched', 1500],
-    ['sparks', 'Short Circuit', 900], ['coins', 'Loose Change', 2000], ['bolts', 'Static', 1300], ['leaves', 'Autumn', 450],
-    ['smoke', 'Smoke', 350], ['pixels', 'Low Res', 700],
+    ['dots', 'Footprints', 250], ['snow', 'Snowfall', 300], ['bubbles', 'Bubbles', 400], ['hearts', 'Hearts', 500],
+    ['stars', 'Stars', 600], ['confetti', 'Confetti', 800], ['rainbow', 'Spectrum', 1200], ['fire', 'Flames', 1500],
+    ['sparks', 'Sparks', 900], ['coins', 'Coin Trail', 2000], ['bolts', 'Static', 1300], ['leaves', 'Autumn', 450],
+    ['smoke', 'Smoke', 350], ['pixels', 'Pixels', 700],
   ]);
 
   many('pet', [
     ['none', 'No pet', 0],
-    ['slime', 'Slime', 600, 'slime', '#6bdc7a'], ['cat', 'Alley Cat', 1100, 'cat', '#4a4f5e'], ['cat-orange', 'Orange Menace', 1100, 'cat', '#e08a34'],
-    ['dog', 'Good Dog', 1100, 'dog', '#a9713f'], ['duck', 'Duck', 800, 'duck', '#ffd43b'], ['ghost', 'Roommate', 1600, 'ghost', '#e8ecf8'],
-    ['drone', 'Surveillance', 1500, 'drone', '#39404f', '#ff2d55'], ['bot', 'Scrap Bot', 1800, 'bot', '#aeb6c8', '#31e0ff'],
+    ['slime', 'Slime', 600, 'slime', '#6bdc7a'], ['cat', 'Grey Cat', 1100, 'cat', '#4a4f5e'], ['cat-orange', 'Orange Cat', 1100, 'cat', '#e08a34'],
+    ['dog', 'Dog', 1100, 'dog', '#a9713f'], ['duck', 'Duck', 800, 'duck', '#ffd43b'], ['ghost', 'Ghost', 1600, 'ghost', '#e8ecf8'],
+    ['drone', 'Drone', 1500, 'drone', '#39404f', '#ff2d55'], ['bot', 'Scrap Bot', 1800, 'bot', '#aeb6c8', '#31e0ff'],
     ['bat', 'Bat', 900, 'bat', '#43305c'], ['dragon', 'Small Dragon', 4500, 'dragon', '#c8323c', '#f2b84b'], ['cube', 'The Cube', 3000, 'cube', '#31e0ff'],
   ]);
 
   many('emote', [
     ['none', 'No emote', 0],
-    ['wave', 'Wave', 0], ['gg', 'GG', 150], ['laugh', 'Laugh', 200], ['shrug', 'Shrug', 200], ['sleep', 'Bored', 250],
-    ['heart', 'Respect', 300], ['rage', 'Tilted', 350], ['flex', 'Flex', 500], ['dance', 'Two Step', 800], ['money', 'Make It Rain', 1500],
-    ['skull', 'Dead', 400], ['crown', 'Bow Down', 2000],
+    ['wave', 'Wave', 0], ['gg', 'GG', 150], ['laugh', 'Laugh', 200], ['shrug', 'Shrug', 200], ['sleep', 'Sleep', 250],
+    ['heart', 'Heart', 300], ['rage', 'Angry', 350], ['flex', 'Flex', 500], ['dance', 'Dance', 800], ['money', 'Coin Shower', 1500],
+    ['skull', 'Skull', 400], ['crown', 'Crown', 2000],
   ]);
 
   many('namecolor', [
@@ -163,16 +163,16 @@
 
   many('title', [
     ['none', 'No title', 0],
-    ['rookie', 'Rookie', 0], ['regular', 'Regular', 200], ['nightowl', 'Night Owl', 250], ['lurker', 'Professional Lurker', 250],
-    ['unbothered', 'Unbothered', 400], ['menace', 'Menace', 500], ['lastplace', 'Proudly Last', 150], ['cardshark', 'Card Shark', 800],
-    ['highroller', 'High Roller', 1500], ['housefav', 'House Favourite', 900], ['main', 'Main Character', 1200], ['certified', 'Certified', 700],
-    ['whale', 'Whale', 5000], ['legend', 'Living Legend', 3000], ['itsfine', "It's Fine", 300],
+    ['rookie', 'Rookie', 0], ['regular', 'Regular', 200], ['nightowl', 'Night Owl', 250], ['lurker', 'Lurker', 250],
+    ['unbothered', 'Calm', 400], ['menace', 'Troublemaker', 500], ['lastplace', 'Underdog', 150], ['cardshark', 'Card Shark', 800],
+    ['highroller', 'High Roller', 1500], ['housefav', 'Local', 900], ['main', 'Headliner', 1200], ['certified', 'Veteran', 700],
+    ['whale', 'Tycoon', 5000], ['legend', 'Legend', 3000], ['itsfine', 'All Good', 300],
   ]);
 
   many('entrance', [
     ['none', 'Walk in', 0],
-    ['smoke', 'Smoke Bomb', 500], ['confetti', 'Party Pop', 400], ['lightning', 'Lightning', 1500], ['flames', 'Backdraft', 1800],
-    ['portal', 'Rift', 2200], ['coins', 'Big Spender', 2500], ['meteor', 'Impact', 3500], ['spotlight', 'Headliner', 1000],
+    ['smoke', 'Smoke Bomb', 500], ['confetti', 'Confetti Pop', 400], ['lightning', 'Lightning', 1500], ['flames', 'Fire Burst', 1800],
+    ['portal', 'Rift', 2200], ['coins', 'Coin Burst', 2500], ['meteor', 'Meteor', 3500], ['spotlight', 'Spotlight', 1000],
   ]);
 
   const get = (slot, id) => byKey.get(slot + ':' + id) || null;

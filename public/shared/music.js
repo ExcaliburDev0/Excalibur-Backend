@@ -80,20 +80,41 @@ window.Music = (() => {
       bass: '0...3...1...4...',
       pluck: ['....3.4.5...4...', '5.....4.3.2.....', '..2.3.4...5.....', '................'],
     },
-    // Disco: four on the floor, an octave bass and off-beat hats.
-    disco: {
-      bpm: 122, root: 57, swing: 0, echo: 0.12, comp: '..x...x...x...x.',
-      chords: [[0, 3, 7, 10], [5, 8, 12, 15], [-2, 2, 5, 9], [3, 7, 10, 14]],
-      kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..x...x...x...xx',
-      bass: '0.2.0.2.0.2.0.2.',
-      pluck: ['4.3...4.5.4.3...', '3333..4...5.4...'],
-    },
     party: {
       bpm: 128, root: 60, swing: 0, echo: 0.15, comp: '..x...x...x...x.',
       chords: [[0, 4, 7], [7, 11, 14], [9, 12, 16], [5, 9, 12]],
       kick: 'x...x...x...x...', snare: '....x.......x..x', hat: 'x.x.x.x.x.x.x.xx',
       bass: '0.20.20.0.20.20.',
       pluck: ['3.4.5.3.4.5.4.3.', '012345..012345..'],
+    },
+    // Arcade tracks: one for each game that has music underneath it.
+    siege: {
+      bpm: 126, root: 52, swing: 0, echo: 0.16,
+      chords: [[0, 3, 7], [0, 3, 7], [-4, 0, 3], [-2, 2, 5]],
+      kick: 'x...x...x...x.x.', snare: '....x.......x...', hat: 'xxxxxxxxxxxxxxxx',
+      bass: '0.00..0.0.00..2.',
+      pluck: ['0.......3.2.....', '5...4...3...2...', '................'],
+    },
+    rooftop: {
+      bpm: 138, root: 57, swing: 0.06, echo: 0.14, comp: '..x...x...x...x.',
+      chords: [[0, 4, 7], [-3, 0, 4], [5, 9, 12], [7, 11, 14]],
+      kick: 'x.....x.x.....x.', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.',
+      bass: '0.0.2.0.0.0.2.1.',
+      pluck: ['3.45..3.2.34....', '5.4.3.2.3...4...'],
+    },
+    gridlock: {
+      bpm: 84, root: 62, swing: 0.1, echo: 0.34,
+      chords: [[0, 4, 7, 11], [-3, 0, 4, 7], [5, 9, 12, 16], [2, 5, 9, 12]],
+      kick: 'x.......x.......', snare: '................', hat: '....x.......x...',
+      bass: '0.......2.......',
+      pluck: ['0...2...4...3...', '..3...5...4.....', '................'],
+    },
+    lastline: {
+      bpm: 96, root: 55, swing: 0, echo: 0.18,
+      chords: [[0, 3, 7], [-2, 2, 5], [-4, 0, 3], [-5, -1, 2]],
+      kick: 'x...x...x...x...', snare: '..x...x...x...xx', hat: '................',
+      bass: '0...0...1...0...',
+      pluck: ['0.......2.......', '3...2...0.......', '................'],
     },
     cove: {
       bpm: 100, root: 58, swing: 0.12, echo: 0.22,
@@ -270,6 +291,10 @@ window.Music = (() => {
 
   function tick() {
     if (muted || !ctx || ctx.state !== 'running') return;
+    if (wanted === 'silence') {
+      stopTrack();
+      return;
+    }
     if (!current || current.name !== wanted) {
       stopTrack();
       startTrack(wanted);
@@ -298,7 +323,7 @@ window.Music = (() => {
   }
 
   function play(name) {
-    if (TRACKS[name]) wanted = name;
+    if (name === 'silence' || TRACKS[name]) wanted = name;
   }
 
   function setMuted(value) {

@@ -878,3 +878,31 @@ form.row input.num{flex:1;min-width:0;margin:0}
   .lockm .litems{max-height:none}
   .dmbox{right:8px;bottom:calc(76px + env(safe-area-inset-bottom,0px));width:calc(100vw - 16px);height:min(480px,calc(100dvh - 150px))}
 }
+
+/* ---------------------------------------------------------- cosmetic maker */
+.mk{display:grid;grid-template-columns:minmax(0,560px) minmax(260px,360px);gap:22px;align-items:start;margin-top:18px}
+.mk-main,.mk-side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.mk .chips{margin:0}
+.mk .mk-note{margin:0}
+.mk-tools{display:flex;flex-wrap:wrap;gap:6px}
+.mk .mk-tools .chip,.mk-layer .chip,.mk-draft .chip{height:32px;padding:0 12px;border-radius:16px;font-size:13px}
+.mk-frame{width:100%;max-width:max(320px,min(560px,calc(100vh - 360px)));aspect-ratio:1;border-radius:18px;overflow:hidden;border:1px solid var(--hair2);background:#26262c}
+.mk-board{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.mk-palette{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.mk-swatches{display:flex;flex-wrap:wrap;gap:6px}
+.mk-swatch{width:34px;height:34px;border-radius:10px;border:2px solid rgba(255,255,255,.18);cursor:pointer;padding:0}
+.mk-swatch.on{border-color:#fff;box-shadow:0 0 0 3px var(--gold)}
+.mk-swatch.add{background:rgba(255,255,255,.07);color:var(--frost);font:700 18px var(--ui)}
+.mk-edit{display:flex;gap:8px;align-items:center;color:var(--mist);font-size:13px}
+.mk-picker{width:44px;height:34px;border:1px solid var(--hair2);border-radius:10px;background:none;padding:2px;cursor:pointer}
+.mk-side .panel{padding:16px;max-width:none}
+.mk-side .lprev{max-width:230px;margin:0 auto}
+.mk-layers,.mk-drafts{display:flex;flex-direction:column;gap:6px}
+.mk-drafts{max-height:300px;overflow:auto}
+.mk-layer,.mk-draft{display:flex;gap:8px;align-items:center;border:1px solid var(--hair);border-radius:12px;padding:5px 8px;background:rgba(0,0,0,.3)}
+.mk-layer.on,.mk-draft.on{border-color:var(--gold)}
+.mk-layer.off .mk-pick{opacity:.45}
+.mk-pick{flex:1;display:flex;gap:10px;align-items:center;background:none;color:var(--frost);text-align:left;padding:0;min-width:0;cursor:pointer;font:600 13px var(--ui)}
+.mk-pick canvas{width:36px;height:36px;border-radius:8px;background:#2d2d34;flex:none}
+.mk-pick small{display:block;color:var(--mist);font-weight:500}
+@media (max-width:900px){.mk{grid-template-columns:minmax(0,1fr)}}

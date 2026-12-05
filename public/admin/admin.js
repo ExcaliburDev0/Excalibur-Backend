@@ -15,6 +15,8 @@
   let tab = '';
   let timer = null;
   let selected = '';           // the player being looked at
+  // Inside the Owner Vault the panel is shown in a frame over the game.
+  const embedded = new URLSearchParams(location.search).has('embed') && window.parent !== window;
 
   const can = (action) => me.allowed.includes(action);
   const call = (action, body = {}) => api('/api/admin/' + action, body);
@@ -149,6 +151,7 @@
           can('mute') ? length : null,
           can('mute') ? button('Mute', () => on('mute', { minutes: Number(length.value) }, 'Muted.'), 'ghost') : null,
           can('unmute') && p.muted ? button('Unmute', () => on('unmute', {}, 'Unmuted.'), 'ghost') : null,
+          can('freeze') ? button(p.frozen ? 'Unfreeze' : 'Freeze', () => on('freeze', { on: !p.frozen }, p.frozen ? 'Unfrozen.' : 'Frozen.'), 'ghost') : null,
           can('kick') ? button('Kick', () => on('kick', {}, 'Kicked.'), 'danger') : null)));
         if (can('ban') && p.role !== 'owner') {
           const reason = input({ maxLength: 200, placeholder: 'Why?' });
@@ -158,6 +161,21 @@
             careful('Ban', () => on('ban', howLong.value === 'forever' ? { forever: true, reason: reason.value } : { minutes: Number(howLong.value), reason: reason.value }, 'Banned.')),
             p.ban ? button('Unban', () => on('unban', {}, 'Unbanned.'), 'ghost') : null)));
         }
+      }
+
+      if (can('inventory')) {
+        const shelf = el('div');
+        blocks.push(block('Inventory', el('div', { class: 'row' }, button('View inventory', async () => {
+          try {
+            const inv = await call('inventory', { name: p.name });
+            const wearing = Object.entries(inv.wearing).filter(([, v]) => v && v !== 'none')
+              .map(([slot, v]) => `${(Items.SLOTS[slot] || slot).toLowerCase()}: ${(Items.get(slot, v) || { name: 'community design' }).name}`);
+            shelf.replaceChildren(
+              el('p', { class: 'sub', text: `${inv.items.length} item(s) bought, ${inv.crates || 0} crate(s), ${fmt(inv.xp || 0)} XP${inv.games && inv.games.length ? ', games: ' + inv.games.join(', ') : ''}` }),
+              el('p', { class: 'note', text: 'Wearing ' + (wearing.join(', ') || 'nothing extra') }),
+              el('div', { class: 'words' }, inv.items.map((i) => el('span', { class: 'word', text: `${i.name} (${(Items.SLOTS[i.slot] || i.slot).toLowerCase()})` }))));
+          } catch (err) { oops(err); }
+        }, 'ghost')), shelf));
       }
 
       detail.replaceChildren(
@@ -208,7 +226,9 @@
         actions.append(button(p.frozen ? 'Unfreeze' : 'Freeze', () => act('freeze', { name: p.name, on: !p.frozen }, p.frozen ? 'Unfrozen.' : 'Frozen.', refresh), 'ghost small'));
       }
       if (!self && (p.place === 'hub' || p.place === 'casino')) {
-        actions.append(el('a', { class: 'btn ghost small', text: 'Teleport to', target: '_blank', rel: 'noopener', href: `/${p.place}/?goto=${encodeURIComponent(p.name)}` }));
+        actions.append(embedded
+          ? button('Teleport to', () => window.parent.postMessage({ vault: 'goto', name: p.name }, location.origin), 'ghost small')
+          : el('a', { class: 'btn ghost small', text: 'Teleport to', target: '_blank', rel: 'noopener', href: `/${p.place}/?goto=${encodeURIComponent(p.name)}` }));
       }
       if (!self && can('kick')) actions.append(button('Kick', () => act('kick', { name: p.name }, 'Kicked.', refresh), 'danger small'));
       return [p.name + (self ? ' (you)' : '') + (p.frozen ? ' (frozen)' : ''), p.role, where(p), actions];
@@ -296,7 +316,7 @@
   const EVENTS = {
     double: ['Double coins', 'Daily rewards and game rewards pay twice. Casino payouts stay the same.', true],
     rain: ['Coin rain', 'Coins fall from the sky near people in the hub.', true],
-    party: ['Hub party', 'Disco lights and party music in the hub.', false],
+    party: ['Hub party', 'Coloured lights and party music in the hub.', false],
     drop: ['Surprise drop', 'A pile of coins appears where you click on the map.', true],
     jackpot: ['Jackpot hour', 'Three of a kind on the slot machines pays double.', true],
   };
@@ -305,7 +325,7 @@
   function dropPicker(onPick) {
     const map = Maps.hub();
     const k = 4; // pixels per tile
-    const colors = [null, '#7bcd63', '#ded3f7', '#a9a2c4', '#b57a47', '#f4d995', '#47a8e6', '#f2f9ff', '#b9e2ff', '#c0334a'];
+    const colors = [null, '#5f9a52', '#aaa49a', '#868b96', '#9e7048', '#dcc28c', '#3a7596', '#eef4fa', '#b9d8ee', '#8a2632'];
     const base = document.createElement('canvas');
     base.width = map.W * k;
     base.height = map.H * k;
@@ -319,16 +339,14 @@
       }
     }
     for (const o of map.objects) {
-      if (['house', 'barn', 'casinoDoor', 'gate', 'fountain', 'windmill', 'lighthouse'].includes(o.kind)) {
+      if (['house', 'barn', 'casinoDoor', 'gate', 'fountain', 'windmill', 'lighthouse', 'clocktower'].includes(o.kind)) {
         Art.dot(b, (o.x / map.T) * k, (o.y / map.T) * k - 3, o.kind === 'casinoDoor' ? 12 : 6, o.kind === 'casinoDoor' ? '#ffc933' : '#e0564a');
       }
     }
     const canvas = el('canvas', { class: 'drop-map', width: base.width, height: base.height, role: 'button', 'aria-label': 'Map of the hub. Click to choose where coins drop.' });
     const c = canvas.getContext('2d');
     c.drawImage(base, 0, 0);
-    for (const [text, x, y] of [['Portal Plaza', 70.5, 15], ['Town Square', 70.5, 64], ['Park', 25, 49], ['Frosty Corner', 112, 36], ['Casino Row', 119, 66], ['Farm', 31, 94], ['Cove', 108, 95]]) {
-      Art.label(b, text, x * k, y * k, { size: 15 });
-    }
+    for (const spot of map.spots) Art.label(b, spot.name, (spot.x / map.T) * k, (spot.y / map.T) * k, { size: 13 });
     c.drawImage(base, 0, 0);
     canvas.addEventListener('click', (event) => {
       const box = canvas.getBoundingClientRect();
@@ -427,9 +445,20 @@
         drawWords(reply.filter);
       });
     });
-    every(2000, refresh);
+    const reports = el('div');
+    const drawReports = whenChanged(reports, (list) => (list.length ? list.map((r) => el('details', { class: 'report' },
+      el('summary', {}, el('b', { text: r.by }), ` reported a chat with ${r.about}: ${r.reason} (${when(r.t)})`),
+      el('div', { class: 'messages' }, r.messages.map((m) => el('div', { class: 'message' }, el('time', { text: when(m.t) }), el('span', {}, el('b', { text: m.from + ': ' }), m.text)))),
+      button('Close report', () => act('closeReport', { id: r.id }, 'Report closed.', (reply) => drawReports(reply.chats)), 'ghost small')))
+      : el('p', { class: 'sub', text: 'No reported chats.' })));
+    let beat = 0;
+    every(2000, async () => {
+      await refresh();
+      if (can('queue') && beat++ % 3 === 0) drawReports((await call('queue')).chats);
+    });
     return [panel('Live chat', messages), panel('Word filter', can('filterAdd') ? form : null, words,
-      el('p', { class: 'note', text: 'Filtered words are replaced with stars in new messages.' }))];
+      el('p', { class: 'note', text: 'Filtered words are replaced with stars in new messages.' })),
+    can('queue') ? panel('Reported private chats', reports) : null].filter(Boolean);
   }
 
   /* ================================================================== codes */
@@ -484,6 +513,94 @@
     return panel('Audit log (newest first)', body);
   }
 
+  /* ============================================================== ban list */
+
+  function bansTab() {
+    const body = el('div');
+    const draw = whenChanged(body, ({ bans }) => table(['Player', 'Until', 'Reason', 'By', ''], bans.map((b) => [
+      b.name, b.until ? when(b.until) : 'forever', b.reason, b.by,
+      can('unban') ? button('Unban', () => act('unban', { name: b.name }, 'Unbanned.', () => refresh().catch(oops)), 'ghost small') : '',
+    ]), 'Nobody is banned.'));
+    async function refresh() { draw(await call('bans')); }
+    every(4000, refresh);
+    return panel('Banned right now', body);
+  }
+
+  /* ========================================================== design review */
+
+  function picture(item) {
+    const id = 'c:' + item.id;
+    Wear.define(item);
+    const canvas = el('canvas', { width: 220, height: 130, class: 'design', role: 'img', 'aria-label': `${item.name} worn by a character` });
+    const c = canvas.getContext('2d');
+    const wear = { [item.slot]: id };
+    c.save();
+    c.translate(70, 112);
+    c.scale(1.4, 1.4);
+    Wear.avatar(c, 0, 0, { color: '#58a8ff', hat: item.slot === 'hat' ? id : 'none', wear }, { pet: item.slot === 'pet' });
+    c.restore();
+    Wear.pixels(c, item, 130, 28, 80, 80);
+    return canvas;
+  }
+
+  function reviewTab() {
+    const waiting = el('div', { class: 'designs' });
+    const reported = el('div', { class: 'designs' });
+
+    function card(item, flagged) {
+      const reason = input({ maxLength: 200, placeholder: flagged ? 'Why remove it?' : 'Reason, if rejecting' });
+      const send = (approve, done) => act('review', { id: item.id, approve, reason: reason.value }, done, show);
+      return el('article', { class: 'design-card' },
+        picture(item),
+        el('b', { text: item.name }),
+        el('small', { text: `${Items.SLOTS[item.slot] || item.slot} by ${item.by}, ${fmt(item.price)} coins` }),
+        flagged ? el('ul', {}, item.reports.map((r) => el('li', { text: `${r.by}: ${r.reason}` }))) : null,
+        reason,
+        el('div', { class: 'row' },
+          button(flagged ? 'Keep' : 'Approve', () => send(true, flagged ? 'Report cleared.' : 'Approved.'), 'small'),
+          careful(flagged ? 'Remove' : 'Reject', () => send(false, flagged ? 'Removed and refunded.' : 'Rejected.'), 'danger small')));
+    }
+    const drawWaiting = whenChanged(waiting, (list) => (list.length ? list.map((i) => card(i, false)) : el('p', { class: 'sub', text: 'Nothing waiting for review.' })));
+    const drawReported = whenChanged(reported, (list) => (list.length ? list.map((i) => card(i, true)) : el('p', { class: 'sub', text: 'No reported designs.' })));
+    function show(reply) {
+      drawWaiting(reply.pending);
+      drawReported(reply.reported);
+    }
+    every(5000, async () => show(await call('queue')));
+    return [panel('Waiting for review', waiting), panel('Reported', reported)];
+  }
+
+  /* =============================================================== treasury */
+
+  const GAME_LABELS = { jackpot: 'Jackpot machine', wheel: 'Money wheel' };
+  const gameName = (g) => GAME_LABELS[g] || g[0].toUpperCase() + g.slice(1);
+
+  function treasuryTab() {
+    const top = el('div');
+    const games = el('div');
+    const signed = (n) => el('span', { class: n >= 0 ? 'plus' : 'minus', text: (n >= 0 ? '+' : '') + fmt(n) });
+    const number = (value, text) => el('div', { class: 'panel' }, el('b', { text: fmt(value) }), el('span', { text }));
+
+    function show(data) {
+      top.replaceChildren(
+        el('div', { class: 'big-numbers' },
+          number(data.circulation, 'coins in circulation'), number(data.accounts, 'accounts'),
+          number(data.games.reduce((sum, g) => sum + g.profit, 0), 'house profit so far')),
+        panel('Biggest balances', table(['Player', 'Coins'], data.biggest.map((p) => [p.name, fmt(p.coins)]), 'No accounts.')));
+      // keep a number box that is being typed in
+      if (games.contains(document.activeElement)) return;
+      games.replaceChildren(table(['Game', 'Rounds', 'Staked', 'Paid out', 'House profit', 'Payout setting'], data.games.map((g) => {
+        const percent = input({ type: 'number', min: 80, max: 102, step: 1, value: g.setting, class: 'percent', 'aria-label': `${gameName(g.game)} payout percent` });
+        return [gameName(g.game), fmt(g.rounds), fmt(g.staked), fmt(g.paid), signed(g.profit),
+          can('payout') ? el('div', { class: 'row' }, percent, el('span', { text: '%' }),
+            button('Set', () => act('payout', { game: g.game, percent: Number(percent.value) }, `${gameName(g.game)} set to ${percent.value}%.`, (reply) => { percent.blur(); document.activeElement.blur(); show(reply); }), 'ghost small'))
+            : g.setting + '%'];
+      }), 'No games.'));
+    }
+    every(5000, async () => show(await call('treasury')));
+    return [top, panel('Games', games, el('p', { class: 'note', text: '100% pays the standard odds. Lower keeps more for the house; above 100% pays players more. Allowed range 80 to 102.' }))];
+  }
+
   /* =================================================================== tabs */
 
   // [id, label, the action you need to see it, builder]
@@ -493,8 +610,11 @@
     ['announce', 'Announce', 'announcements', announceTab],
     ['polls', 'Polls', 'poll', pollsTab],
     ['events', 'Live events', 'event', eventsTab],
-    ['chat', 'Chat', 'chat', chatTab],
+    ['chat', 'Moderation', 'chat', chatTab],
+    ['bans', 'Ban list', 'bans', bansTab],
+    ['review', 'Shop review', 'queue', reviewTab],
     ['codes', 'Codes', 'codes', codesTab],
+    ['treasury', 'Treasury', 'treasury', treasuryTab],
     ['stats', 'Stats', 'stats', statsTab],
     ['audit', 'Audit log', 'audit', auditTab],
   ];
@@ -534,17 +654,25 @@
       return node;
     }));
 
-    // staff see announcements and polls too
-    let socket = null;
-    LiveUI.init({ send: (m) => socket.send(m) });
-    socket = Net.connect({
-      place: 'admin',
-      message(m) {
-        if (LiveUI.handle(m)) return;
-        if (m.t === 'role') location.reload();
-      },
-      gone(code, reason) { stop(reason || 'You were disconnected.'); },
-    });
+    if (embedded) {
+      document.body.classList.add('embed');
+      window.addEventListener('hashchange', () => open(location.hash.slice(1)));
+      window.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') window.parent.postMessage({ vault: 'close' }, location.origin);
+      });
+    } else {
+      // staff see announcements and polls too
+      let socket = null;
+      LiveUI.init({ send: (m) => socket.send(m) });
+      socket = Net.connect({
+        place: 'admin',
+        message(m) {
+          if (LiveUI.handle(m)) return;
+          if (m.t === 'role') location.reload();
+        },
+        gone(code, reason) { stop(reason || 'You were disconnected.'); },
+      });
+    }
     open(location.hash.slice(1));
   }
 

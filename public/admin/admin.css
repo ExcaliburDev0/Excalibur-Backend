@@ -1,4 +1,4 @@
-/* The staff panel. Builds on /site/site.css. */
+/* The staff panel. Builds on /admin/base.css. */
 .title { font-weight: 700; font-size: 18px; }
 .admin-tabs { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; padding: 8px 12px; border-bottom: 1px solid var(--line); }
 .admin-tabs button { padding: 8px 14px; font: 600 15px "Fredoka", system-ui, sans-serif; color: var(--soft); background: none; border: 0; border-bottom: 3px solid transparent; cursor: pointer; }
@@ -54,3 +54,20 @@ main { padding-top: 8px; }
 .code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; color: var(--gold2); user-select: all; }
 td { overflow-wrap: anywhere; }
 .table-wrap { overflow-x: auto; }
+
+.designs { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.design-card { display: grid; gap: 8px; align-content: start; padding: 10px; background: #17171b; border: 1px solid var(--line); border-radius: 12px; }
+.design-card canvas { width: 100%; height: auto; background: #202026; border-radius: 10px; }
+.design-card small { color: var(--soft); }
+.design-card ul { margin: 0; padding-left: 18px; font-size: 13px; color: #ff9b97; overflow-wrap: anywhere; }
+.design-card input { padding: 8px 10px; font: 500 14px "Fredoka", system-ui, sans-serif; color: var(--text); background: var(--card); border: 1px solid #34343a; border-radius: 9px; }
+.report { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.report summary { cursor: pointer; font-size: 14px; overflow-wrap: anywhere; }
+.report .messages { max-height: 220px; margin: 8px 0; }
+input.percent { width: 70px; padding: 6px 8px; font: 500 14px "Fredoka", system-ui, sans-serif; color: var(--text); background: #17171b; border: 1px solid #34343a; border-radius: 8px; }
+
+/* inside the Owner Vault overlay */
+body.embed .top { display: none; }
+body.embed .admin-tabs { position: sticky; top: 0; z-index: 12; background: #0a0a0c; }
+body.embed #flash { top: 52px; }
+body.embed main { padding: 8px 14px 24px; }

@@ -235,7 +235,7 @@ async function api(req, res, route) {
     const action = route.slice('/api/community/'.length);
     if (action === 'draft') return sendJson(res, 200, community.saveDraft(user, body));
     if (action === 'deleteDraft') return sendJson(res, 200, community.deleteDraft(user, body.id));
-    if (action === 'submit') return sendJson(res, 200, community.submit(user, body));
+    if (action === 'submit') return sendJson(res, 200, { ...community.submit(user, body), ...me() });
     if (action === 'report') {
       community.reportItem(user, body.id, body.reason);
       return sendJson(res, 200, { ok: true });
@@ -327,7 +327,8 @@ function serveStatic(req, res, urlPath) {
         'Content-Type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream',
         'Cache-Control': 'no-cache',
         'X-Content-Type-Options': 'nosniff',
-        'X-Frame-Options': 'DENY',
+        // the staff panel may be framed by our own pages (the Owner Vault); nothing else may be framed
+        'X-Frame-Options': /^\/admin\//.test(urlPath) ? 'SAMEORIGIN' : 'DENY',
       });
       res.end(req.method === 'HEAD' ? undefined : data);
     });

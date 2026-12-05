@@ -2,7 +2,7 @@
 (() => {
   'use strict';
 
-  const { el, api, picture } = Net;
+  const { el, api } = Net;
   const map = Maps.hub();
   const T = map.T;
   const W = map.W;
@@ -10,12 +10,16 @@
   const GRASS = 1, PLAZA = 2, COBBLE = 3, PLANK = 4, SAND = 5, WATER = 6, SNOW = 7, ICE = 8, CARPET = 9, VOID = 0;
 
   const SCARECROW_LINES = [
-    'Crows? Never heard of them.',
-    'I have been standing here ALL day.',
-    'The cabbages are growing. I can hear it.',
-    'Psst. The well likes visitors.',
-    'Nice hat. Mine is nicer.',
+    'Crows keep their distance.',
+    'Been standing here all day.',
+    'The cabbages are doing fine.',
+    'The well by the square takes coins.',
+    'Nice hat.',
   ];
+  const pickLine = (list, last) => {
+    const choices = list.filter((line) => line !== last);
+    return choices[Math.floor(Math.random() * choices.length)];
+  };
 
   let games = new Map();          // id -> catalog entry
   let world = null;
@@ -139,6 +143,20 @@
     } else if (o.kind === 'gate') {
       Art.gate(g, o.x, o.y, o.data.color, time, o.data.id);
       Art.banner(g, o.x, o.y - 160, o.data.name, o.data.color);
+    } else if (o.kind === 'slot') {
+      Art.casinoObject(g, 'slot', o.x, o.y, time, o.v);
+      Art.addGlow(g, o.x, o.y - 52, 48, '#d870c0', 0.18 + Math.sin(time * 2.6 + o.x) * 0.05);
+    } else if (o.kind === 'slotsign') {
+      Art.neonSign(g, o.x, o.y - 112, o.data.text, '#e8b845', time);
+    } else if (o.kind === 'campfire') {
+      Art.stamp(g, o.kind, 0, o.x, o.y, res);
+      Art.flame(g, o.x, o.y - 6, 1, time, o.x);
+    } else if (o.kind === 'clocktower') {
+      Art.stamp(g, o.kind, 0, o.x, o.y, res);
+      const now = new Date();
+      const hand = (turn, length, width) => Art.line(g, [o.x, o.y - 134, o.x + Math.sin(turn * Math.PI * 2) * length, o.y - 134 - Math.cos(turn * Math.PI * 2) * length], Art.OUTLINE, width);
+      hand((now.getHours() % 12 + now.getMinutes() / 60) / 12, 9, 3.4);
+      hand(now.getMinutes() / 60, 15, 2.4);
     } else if (o.kind === 'trampoline') {
       const since = time - bouncedAt;
       Art.trampoline(g, o.x, o.y, time, since < 0.9 ? Math.abs(Math.sin(since * 14)) * (1 - since / 0.9) : 0);
@@ -150,12 +168,13 @@
 
   /* ================================================================= map */
 
-  const GRASS_MAP = ['#7bcd63', '#89d35e', '#9dceac', '#aece54', '#83d276'];
-  const MAP_COLORS = [null, null, '#ded3f7', '#a9a2c4', '#b57a47', '#f4d995', '#47a8e6', '#f2f9ff', '#b9e2ff', '#c0334a'];
+  const GRASS_MAP = ['#68a65c', '#6faa54', '#8bb59d', '#93a650', '#6ba869'];
+  const MAP_COLORS = [null, null, '#aaa49a', '#868b96', '#9e7048', '#dcc28c', '#3a7596', '#eef4fa', '#b9d8ee', '#8a2632'];
   const BIG = {
-    house: ['#ff7a7a', 2], barn: ['#e0564a', 3], windmill: ['#f4e2c4', 2], lighthouse: ['#ffffff', 2], casinoDoor: ['#ffc933', 4],
-    tree: ['#3f9e55', 0.9], pine: ['#2c8466', 0.9], palm: ['#3fbf66', 0.9], plazaTree: ['#3f9e55', 1.2], stall: ['#ff9f9f', 1.4],
-    snowman: ['#ffffff', 1], fountain: ['#47a8e6', 1.8],
+    house: ['#a85a5a', 2], barn: ['#9c463c', 3], windmill: ['#d6c6a8', 2], lighthouse: ['#ffffff', 2], casinoDoor: ['#e8b845', 4],
+    tree: ['#35794a', 0.9], pine: ['#286652', 0.9], palm: ['#3a9c58', 0.9], plazaTree: ['#35794a', 1.2], stall: ['#8c5456', 1.4],
+    snowman: ['#ffffff', 1], fountain: ['#3a7596', 1.8], clocktower: ['#c8c2b4', 2], tent: ['#6c7a50', 1.6], campfire: ['#f09038', 1],
+    slot: ['#d870c0', 0.7], swordstone: ['#d4dae4', 1.4], scoreboard: ['#e8b845', 1.2],
   };
 
   function mapColor(tx, ty) {
@@ -230,21 +249,69 @@
 
   /* ========================================================= using things */
 
+  const close = () => el('button', { type: 'button', class: 'w-button quiet', text: 'Close', onclick: () => world.closePanel() });
+  const info = (title, lines, ...buttons) => {
+    SFX.play('open');
+    world.openPanel(title, [
+      ...lines.map((line) => el('p', { text: line })),
+      el('div', { class: 'w-buttons' }, ...buttons, close()),
+    ]);
+  };
+
   function portal(thing) {
     const game = thing.game;
-    const info = games.get(game.id) || { blurb: '', price: 0 };
-    const cover = picture(400, 225, (c) => Art.cover(c, 400, 225, game.id, game.color));
-    const owned = world.user.owned.game.includes(game.id);
-    const price = !info.price ? 'Free to play when it opens.'
-      : owned ? 'In your library.' : `Costs ${info.price.toLocaleString('en-US')} coins in the Store.`;
+    const entry = games.get(game.id);
+    const price = entry ? entry.price : 0;
+    const owned = !price || world.user.owned.game.includes(game.id);
+    const go = (href) => () => { location.href = href; };
     SFX.play('door');
     world.openPanel(game.name, [
-      cover,
-      el('p', { text: info.blurb }),
-      el('p', { text: 'This game is still being built. Coming soon.' }),
-      el('p', { text: price }),
-      el('div', { class: 'w-buttons' }, el('button', { type: 'button', class: 'w-button', text: 'Back to the island', onclick: () => world.closePanel() })),
-    ]);
+      el('img', { class: 'w-cover', src: Covers.url(game.id, 800), alt: '' }),
+      el('p', { text: entry ? entry.long : '' }),
+      ...(entry ? entry.how.map((line) => el('p', { class: 'w-note', text: line })) : []),
+      owned ? null : el('p', { text: `Costs ${price.toLocaleString('en-US')} coins. Buy it once and it is yours.` }),
+      el('div', { class: 'w-buttons' },
+        owned ? el('button', { type: 'button', class: 'w-button green big', text: 'Play', onclick: go(`/games/${game.id}/dist/`) })
+          : el('button', { type: 'button', class: 'w-button big', text: 'Open in Library', onclick: go(`/#/game/${game.id}`) }),
+        close()),
+    ].filter(Boolean), { wide: true });
+  }
+
+  async function scores() {
+    SFX.play('open');
+    const list = el('div', { class: 'w-scores' }, el('p', { text: 'Loading scores...' }));
+    world.openPanel('High scores', [list, el('div', { class: 'w-buttons' }, close())], { wide: true });
+    try {
+      const boards = await Promise.all(Maps.PORTAL_GAMES.map(async (game) => [game, await api('/api/arcade/top?game=' + game.id)]));
+      list.replaceChildren(...boards.map(([game, board]) => el('section', {},
+        el('h3', { text: game.name }),
+        board.top.length
+          ? el('ol', {}, board.top.slice(0, 5).map((row) => el('li', {}, el('span', { text: row.name }), el('b', { text: row.score.toLocaleString('en-US') }))))
+          : el('p', { class: 'w-note', text: 'No scores yet.' }))));
+    } catch (err) {
+      list.replaceChildren(el('p', { text: err.message }));
+    }
+  }
+
+  const CATCHES = ['A small silver fish. You put it back.', 'An old boot.', 'Nothing this time.', 'A very large fish. It got away.',
+    'Pond weed.', 'A bottle with no note in it.', 'Nothing, but the water is calm.'];
+  const SWORD = ['It does not move.', 'It shifts. Or you imagined it.', 'Both hands. Still no.', 'Not today.', 'The stone holds.'];
+  const VIEWS = ['The lighthouse across the island.', 'Smoke from the camp fire.', 'A far islet with a single tree.',
+    'The portal gates, lit up.', 'Someone running for a coin.'];
+  const POST = ['No post for you today.', 'A flyer for the outdoor slots.', 'A note: "Meet at the bell."', 'The box is empty.'];
+  let lastLine = '';
+  const say = (list) => { lastLine = pickLine(list, lastLine); world.toast(lastLine, 3.5); };
+  let fishing = 0;
+
+  function fish() {
+    if (fishing) return;
+    SFX.play('plink');
+    world.toast('Line cast. Wait for it...', 2.4);
+    fishing = setTimeout(() => {
+      fishing = 0;
+      SFX.play('wish');
+      say(CATCHES);
+    }, 2600);
   }
 
   let wishing = false;
@@ -272,6 +339,30 @@
     const { action } = thing;
     if (action === 'portal') {
       portal(thing);
+    } else if (action === 'slots') {
+      CasinoGames.open('slots');
+    } else if (action === 'scores') {
+      scores();
+    } else if (action === 'warm') {
+      SFX.play('safe');
+      world.toast('Warm.', 2);
+      world.burst(thing.object.x, thing.object.y - 30, '#ffb450', 10);
+    } else if (action === 'fish') {
+      fish();
+    } else if (action === 'sword') {
+      SFX.play('bell', 0.4);
+      world.burst(thing.object.x, thing.object.y - 80, '#fff2b0', 8);
+      world.shake(3, 0.25);
+      say(SWORD);
+    } else if (action === 'telescope') {
+      SFX.play('open');
+      say(VIEWS);
+    } else if (action === 'clock') {
+      SFX.play('tick');
+      world.toast(`It is ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.`, 3);
+    } else if (action === 'mail') {
+      SFX.play('click');
+      say(POST);
     } else if (action === 'sign') {
       SFX.play('open');
       world.openPanel(thing.title, el('ul', { class: 'w-list' }, thing.lines.map((line) => el('li', { text: line }))));
@@ -294,8 +385,7 @@
       ringBell(1);
       world.send({ t: 'bell' });
     } else if (action === 'scarecrow') {
-      const choices = SCARECROW_LINES.filter((line) => !crowSays || line !== crowSays.text);
-      crowSays = { text: choices[Math.floor(Math.random() * choices.length)], until: world.time + 3.5 };
+      crowSays = { text: pickLine(SCARECROW_LINES, crowSays && crowSays.text), until: world.time + 3.5 };
       SFX.play('caw');
     }
   }
@@ -319,6 +409,7 @@
       }
     },
     bell() { ringBell(world.loudness(bell.x, bell.y)); },
+    crash: (m) => CasinoGames.crashPushed(m),
   };
 
   function onEvent(event) {
@@ -340,12 +431,13 @@
     map,
     query,
     title: 'Excalibur hub world',
-    welcomeTitle: 'Welcome to the island',
-    welcomeText: 'Games are through the portals up north. The casino is behind the big gold door out east.',
+    welcomeTitle: 'The Island',
+    welcomeText: 'Arcade portals to the north. Casino to the east.',
     mapLabels: [
-      { text: 'Portal Plaza', x: 70.5, y: 15 }, { text: 'Town Square', x: 70.5, y: 64 }, { text: 'Playground Park', x: 25, y: 49 },
-      { text: 'Frosty Corner', x: 112, y: 36 }, { text: 'Casino Row', x: 119, y: 63 }, { text: 'Sunny Farm', x: 31, y: 94 },
-      { text: 'Sandy Cove', x: 108, y: 95 },
+      { text: 'Portal Plaza', x: 70.5, y: 15 }, { text: 'Town Square', x: 70.5, y: 64 }, { text: 'Park', x: 25, y: 49 },
+      { text: 'Hilltop Camp', x: 33.5, y: 24 }, { text: 'Snowfield', x: 112, y: 36 }, { text: 'Casino', x: 121, y: 60 },
+      { text: 'Fishing Pond', x: 21, y: 75 }, { text: 'Sword Green', x: 70.5, y: 84 }, { text: 'Farm', x: 31, y: 94 },
+      { text: 'Cove', x: 108, y: 95 },
     ],
     hooks: {
       paintTile,
@@ -363,6 +455,7 @@
         return type === PLANK ? 'woodstep' : type === SAND || type === SNOW ? 'sandstep' : 'step';
       },
       welcome(m) {
+        CasinoGames.init(world);
         drops.clear();
         for (const coin of m.drops || []) addDrop(coin, -10);
       },

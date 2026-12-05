@@ -1,0 +1,44 @@
+/* The frame every arcade game sits in. */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #060608; color: #fff; font-family: "Fredoka", "Nunito", system-ui, sans-serif; }
+body { display: flex; flex-direction: column; touch-action: none; user-select: none; -webkit-user-select: none; }
+[hidden] { display: none !important; }
+.k-top { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 8px 12px; background: #0e0e10; border-bottom: 1px solid #232326; }
+.k-top h1 { margin: 0; font-size: 18px; letter-spacing: 0.06em; color: #ffc933; }
+.k-stats { display: flex; gap: 14px; margin-left: auto; font-size: 14px; color: #9d9da6; }
+.k-stats b { color: #fff; font-size: 17px; font-variant-numeric: tabular-nums; }
+.k-btn { padding: 6px 12px; font: 600 13px "Fredoka", system-ui, sans-serif; color: #fff; background: transparent; border: 1px solid #3a3a40; border-radius: 9px; cursor: pointer; text-decoration: none; }
+.k-btn:hover { color: #ffc933; border-color: #ffc933; }
+.k-btn[aria-pressed="false"] { color: #6a6a72; }
+.k-stage { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; }
+.k-stage canvas { display: block; border-radius: 10px; touch-action: none; }
+.k-screen { position: absolute; inset: 0; display: grid; place-items: center; padding: 10px; overflow: auto; background: rgba(4, 4, 7, 0.72); }
+.k-card { width: min(720px, 100%); max-height: 100%; overflow: auto; padding: 18px 20px; background: #0e0e10; border: 1px solid #f2b84b; border-radius: 18px; box-shadow: 0 0 60px rgba(242, 184, 75, 0.16); text-align: center; }
+.k-card h2 { margin: 0 0 8px; font-size: 26px; }
+.k-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; text-align: left; align-items: start; }
+.k-cover { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; }
+.k-help { margin: 10px 0 0; padding-left: 18px; color: #b9b9c2; font-size: 14px; line-height: 1.5; }
+.k-board h3 { margin: 0 0 6px; font-size: 13px; color: #9d9da6; text-transform: uppercase; letter-spacing: 0.1em; }
+.k-board ol { margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.k-board li { display: flex; gap: 8px; padding: 4px 8px; border-radius: 7px; }
+.k-board li:nth-child(odd) { background: #17171b; }
+.k-board li.me { color: #ffc933; }
+.k-board li i { width: 22px; font-style: normal; color: #6a6a72; }
+.k-board li span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.k-board p { margin: 4px 0; color: #9d9da6; font-size: 14px; }
+.k-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 16px; }
+.k-go { padding: 11px 30px; font: 700 17px "Fredoka", system-ui, sans-serif; color: #000; background: #ffc933; border: 2px solid #ffc933; border-radius: 12px; cursor: pointer; text-decoration: none; }
+.k-go:hover { background: #ffd861; }
+.k-go.quiet { color: #fff; background: transparent; border-color: #3a3a40; }
+.k-big { margin: 4px 0; font-size: 44px; font-weight: 700; color: #ffc933; }
+.k-note { margin: 4px 0; color: #9d9da6; font-size: 14px; }
+.k-tag { display: inline-block; margin: 0 4px; padding: 3px 10px; font-size: 13px; font-weight: 700; color: #000; background: #7fe39a; border-radius: 99px; }
+@media (max-width: 560px) {
+  .k-top h1 { font-size: 15px; }
+  .k-stats { gap: 9px; font-size: 12px; }
+  .k-stats b { font-size: 14px; }
+  .k-card { padding: 12px; }
+  .k-card h2 { font-size: 21px; }
+  .k-cover { display: none; }
+}
+@media (max-height: 520px) { .k-cover { display: none; } .k-big { font-size: 32px; } }
